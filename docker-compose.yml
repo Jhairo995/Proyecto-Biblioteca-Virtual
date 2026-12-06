@@ -1,16 +1,23 @@
-# Levanta la aplicación + base de datos con un solo comando:
+# Levanta la aplicación + base de datos con un solo comando (no necesita configurar nada):
 #   docker compose up --build
-# Las claves se leen del archivo .env (copia .env.example a .env y cámbialas),
-# o de variables de entorno: ADMIN_PASSWORD=MiClaveSegura DB_PASSWORD=OtraClave docker compose up --build
-# DB_PASSWORD es obligatoria: si no se define, compose se detiene con un mensaje claro.
-# APP_PORT (opcional, por defecto 8081) cambia el puerto del host si 8081 ya está ocupado.
+# Abrir http://localhost:8081 y entrar con admin@codelibrary.com / admin123
+#
+# Las claves son opcionales: se leen del archivo .env (copia .env.example a .env) o de variables de entorno,
+#   ADMIN_PASSWORD=MiClaveSegura DB_PASSWORD=OtraClave docker compose up --build
+#   DB_PASSWORD     clave de root de MariaDB (por defecto: biblioteca123; la BD no se publica fuera de Docker)
+#   ADMIN_PASSWORD  clave de admin@codelibrary.com (por defecto: admin123)
+#   APP_PORT        puerto del host (por defecto 8081) si 8081 ya está ocupado
+# La clave de root solo se aplica al crear el volumen: si la cambias después, borra los datos con
+# "docker compose down -v" (o usa la clave anterior).
 services:
   db:
     # 10.11 (LTS): MariaDB 11+ hace que el driver MySQL consulte una columna que no existe (KEYWORDS.RESERVED)
     image: mariadb:10.11
     container_name: biblioteca-db
+    # MariaDB 10.11 usa latin1 por defecto: utf8mb4 guarda cualquier carácter (tildes, ñ, emojis)
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
     environment:
-      MARIADB_ROOT_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_PASSWORD:-biblioteca123}
       MARIADB_DATABASE: biblioteca_virtual
     volumes:
       - db_data:/var/lib/mysql
@@ -31,8 +38,8 @@ services:
     environment:
       SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/biblioteca_virtual?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
       SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-biblioteca123}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
     volumes:
       - uploads_data:/app/uploads
 

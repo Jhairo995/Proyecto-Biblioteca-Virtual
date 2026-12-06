@@ -28,7 +28,11 @@ spec:
     spec:
       containers:
         - name: mariadb
-          image: mariadb:11
+          # 10.11 (LTS), igual que docker-compose: MariaDB 11+ hace que el driver MySQL consulte
+          # una columna que no existe (KEYWORDS.RESERVED) y la aplicación no arranca
+          image: mariadb:10.11
+          # MariaDB 10.11 usa latin1 por defecto: utf8mb4 guarda cualquier carácter (tildes, ñ, emojis)
+          args: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
           ports:
             - containerPort: 3306
           env:

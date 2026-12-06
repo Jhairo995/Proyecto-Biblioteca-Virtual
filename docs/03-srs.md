@@ -8,7 +8,7 @@
 ## 2. Descripción general
 - **Perspectiva:** aplicación web monolítica (Spring Boot + Thymeleaf) con base de datos relacional.
 - **Restricciones:** Java ≥ 90 %, MySQL/MariaDB, ejecución en contenedores.
-- **Supuestos:** el administrador inicial se crea con la variable `ADMIN_PASSWORD`.
+- **Supuestos:** el administrador inicial (`admin@codelibrary.com`) se crea al arrancar con la contraseña de la variable `ADMIN_PASSWORD` (por defecto `admin123`).
 
 ## 3. Requerimientos funcionales
 | ID | Requerimiento | Prioridad | Rol |

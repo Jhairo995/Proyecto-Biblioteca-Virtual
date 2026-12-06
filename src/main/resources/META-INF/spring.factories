@@ -1,0 +1,3 @@
+# Detecta el puerto de MySQL/MariaDB local (3306 o 3307 en XAMPP) antes de crear la conexión
+org.springframework.boot.EnvironmentPostProcessor=\
+com.example.ejemplodemo.config.PuertoBaseDatosLocal

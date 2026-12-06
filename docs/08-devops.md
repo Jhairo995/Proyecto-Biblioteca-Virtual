@@ -16,9 +16,12 @@ Modelos: la BD gestionada es **PaaS**; los contenedores sobre VM/Kubernetes son 
 - `docker-compose.yml`: orquesta `app` + `db` (MariaDB) con volúmenes persistentes para la BD y los PDF.
 
 ```bash
-# Ejecutar todo localmente
+# Ejecutar todo localmente (sin configurar nada)
+docker compose up --build
+# Abrir http://localhost:8081  (admin@codelibrary.com / admin123)
+
+# Con claves propias
 ADMIN_PASSWORD=MiClaveAdmin DB_PASSWORD=MiClaveBD docker compose up --build
-# Abrir http://localhost:8081  (admin@codelibrary.com / MiClaveAdmin)
 ```
 
 ## 3. Despliegue con aplicación de ejecución de contenedores (Kubernetes)

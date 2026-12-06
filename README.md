@@ -19,7 +19,7 @@ Repositorio del **Proyecto Biblioteca Virtual (CodeLibrary)**, una aplicación w
 
 ## Características principales
 
-- **Registro e inicio de sesión** con tres roles: **Lector**, **Escritor** y **Administrador** (el administrador no puede registrarse públicamente; se crea al arrancar con `ADMIN_PASSWORD`). Contraseñas cifradas con BCrypt.
+- **Registro e inicio de sesión** con tres roles: **Lector**, **Escritor** y **Administrador** (el administrador no puede registrarse públicamente; se crea solo al arrancar: `admin@codelibrary.com` / `admin123`). Contraseñas cifradas con BCrypt.
 - **Publicación de libros (Escritor):** sube un PDF (máx. 20 MB) con título, descripción, categoría, idioma y nivel de acceso. Todo libro nuevo queda **PENDIENTE**.
 - **Moderación (Administrador):** revisa el PDF y **aprueba o rechaza** cada libro; ve indicadores de usuarios y libros.
 - **Catálogo y lectura (Lector):** solo ve libros **APROBADOS**, los lee en un visor de PDF integrado y arma su **lista de lectura** personal.
@@ -45,7 +45,7 @@ Repositorio del **Proyecto Biblioteca Virtual (CodeLibrary)**, una aplicación w
 
 1. **Java JDK 25** (o superior).
 2. **Apache Maven 3.8+** (o el wrapper `./mvnw`).
-3. **MySQL 8.0+ o MariaDB** en el puerto `3306` (por ejemplo, el de XAMPP).
+3. **MySQL 8.0+ o MariaDB 10.4+** encendido (por ejemplo, el de XAMPP en el puerto `3306` o `3307`).
 4. **IDE recomendado:** IntelliJ IDEA, Eclipse o VS Code con soporte para Spring Boot.
 
 ---
@@ -58,45 +58,49 @@ git clone https://github.com/Jhairo995/Proyecto-Biblioteca-Virtual.git
 cd Proyecto-Biblioteca-Virtual
 ```
 
-### 2. Configurar la base de datos
-Crea la base de datos `biblioteca_virtual` (las tablas las genera Hibernate al arrancar):
+### 2. Encender MySQL/MariaDB
+Con XAMPP basta con pulsar **Start** en MySQL. **No hace falta crear nada a mano.** En el primer arranque la aplicación:
 
-```sql
-CREATE DATABASE IF NOT EXISTS biblioteca_virtual CHARACTER SET utf8mb4;
+- detecta si MySQL/MariaDB escucha en `3306` o en `3307` (XAMPP usa uno u otro);
+- crea la base de datos `biblioteca_virtual` si no existe, y Hibernate crea las tablas;
+- crea los roles (Lector, Escritor, Administrador) y las categorías iniciales;
+- crea el administrador **`admin@codelibrary.com`** con la contraseña **`admin123`**;
+- migra las bases creadas con versiones antiguas del proyecto (rol y categoría como texto).
+
+### 3. Ejecutar la aplicación
+```bash
+./mvnw spring-boot:run
 ```
+*(En Windows PowerShell: `.\mvnw.cmd spring-boot:run`. También puedes ejecutar `BibliotecaVirtualApplication` desde el IDE.)*
 
-Las credenciales **no están escritas en el código**: `application.properties` las lee de variables de entorno.
+Abre `http://localhost:8081/login` y entra con `admin@codelibrary.com` / `admin123`.
+
+### Configuración opcional (variables de entorno)
+Las credenciales **no están escritas en el código**: `application.properties` las lee de variables de entorno, y todas tienen un valor por defecto que funciona con XAMPP.
 
 | Variable | Para qué sirve | Valor por defecto |
 |---|---|---|
 | `DB_HOST` | Servidor de la base de datos | `localhost` |
-| `DB_PORT` | Puerto de MySQL/MariaDB (en algunos XAMPP es `3307`) | `3306` |
+| `DB_PORT` | Puerto de MySQL/MariaDB | `3306`, o `3307` si solo responde ese |
 | `DB_USER` | Usuario de la base de datos | `root` |
 | `DB_PASSWORD` | Contraseña de la base de datos | vacía (como XAMPP) |
-| `ADMIN_PASSWORD` | Contraseña del administrador inicial (`admin@codelibrary.com`) | sin valor: si no se define, **no se crea** el administrador |
+| `ADMIN_PASSWORD` | Contraseña del administrador `admin@codelibrary.com` | `admin123` |
+| `ADMIN_RESET_PASSWORD` | `true`: en cada arranque se vuelve a poner `ADMIN_PASSWORD` (y se reactiva al administrador si lo desactivaron). `false`: la contraseña solo se usa al crear la cuenta, así se conservan los cambios hechos desde el panel | `true` |
 
 ```bash
 # Linux / macOS
 export DB_PASSWORD=tu_clave_de_bd
-export ADMIN_PASSWORD=MiClaveAdmin
 
 # Windows (PowerShell)
 $env:DB_PASSWORD="tu_clave_de_bd"
-$env:ADMIN_PASSWORD="MiClaveAdmin"
 ```
 
-### 3. Compilar el proyecto
-```bash
-./mvnw clean compile
-```
-*(En Windows puedes usar `mvnw.cmd clean compile`)*
-
-### 4. Ejecutar la aplicación
-```bash
-./mvnw spring-boot:run
-```
-
-La aplicación estará disponible en `http://localhost:8081`.
+### Problemas frecuentes
+| Mensaje en la consola | Solución |
+|---|---|
+| `No se detectó MySQL/MariaDB en localhost (puertos [3306, 3307])` | Enciende MySQL en XAMPP, o define `DB_HOST` y `DB_PORT` |
+| `Access denied for user 'root'@'localhost'` | Tu MySQL tiene clave: define `DB_PASSWORD` |
+| `Port 8081 was already in use` | Cierra la otra instancia, o usa otro puerto: `./mvnw spring-boot:run -Dspring-boot.run.arguments=--server.port=8082` |
 
 ---
 
@@ -146,10 +150,10 @@ Este proyecto se realiza con fines académicos para el curso de **HERRAMIENTAS D
 
 ### Ejecutar con Docker
 ```bash
-cp .env.example .env        # edita DB_PASSWORD y ADMIN_PASSWORD (DB_PASSWORD es obligatoria)
 docker compose up --build   # app + MariaDB 10.11; agrega -d para dejarlo en segundo plano
 ```
-Abrir `http://localhost:8081` (si el puerto está ocupado, cambia `APP_PORT` en `.env`).
+Abrir `http://localhost:8081` y entrar con `admin@codelibrary.com` / `admin123`.
+No hace falta un `.env`: para cambiar las claves o el puerto (`APP_PORT`), copia `.env.example` a `.env` y edítalo.
 Detener: `docker compose down` (agrega `-v` para borrar también la BD y los PDFs).
 
 ### Ejecutar las pruebas

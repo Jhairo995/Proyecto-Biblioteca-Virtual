@@ -80,6 +80,11 @@ public class LibroService {
         return libroRepository.countByEstado(estado);
     }
 
+    // Contador del menú lateral del escritor (libros en revisión)
+    public long contarDeEscritor(String correo, EstadoLibro estado) {
+        return libroRepository.countByEscritor_CorreoAndEstado(correo, estado);
+    }
+
     public long contarTodos() {
         return libroRepository.count();
     }

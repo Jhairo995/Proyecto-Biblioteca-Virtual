@@ -1,0 +1,891 @@
+/* ==========================================================================
+   CodeLibrary - Estadísticas, ranking, metas y logros
+   Lo usan el panel del escritor y la pantalla de estadísticas del administrador.
+   Requiere estilo.css y admin.css.
+   Colores de las series (fijos en todos los gráficos): visitas azul, descargas naranja, guardados aqua.
+   ========================================================================== */
+
+:root {
+    --serie-vistas: #257de0;
+    --serie-descargas: #f47230;
+    --serie-guardados: #00b894;
+    --oro: #f2a600;
+    --plata: #94a3b8;
+    --bronce: #c2703d;
+    --texto-sube: #006c10;
+    --texto-baja: #b02a37;
+}
+
+/* ---------- MENÚ DEL ESCRITOR ---------- */
+.escritor-sidebar .admin-sidebar-inner {
+    background:
+        radial-gradient(circle at 0% 0%, rgba(102, 16, 242, 0.24), transparent 45%),
+        radial-gradient(circle at 100% 100%, rgba(13, 202, 240, 0.14), transparent 40%),
+        var(--adm-sidebar-bg);
+}
+
+.sidebar-cta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding-block: 0.65rem;
+}
+
+.btn-sitio-publico {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #fff;
+    background-color: rgba(255, 255, 255, 0.04);
+    white-space: nowrap;
+}
+
+.btn-sitio-publico:hover,
+.btn-sitio-publico:focus-visible {
+    border-color: var(--cl-cyan);
+    color: var(--cl-cyan);
+    background-color: rgba(13, 202, 240, 0.08);
+}
+
+/* ---------- BIENVENIDA ---------- */
+.panel-hero {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    padding: 1.75rem 2rem;
+    border-radius: var(--adm-card-radius);
+    background: var(--cl-navy);
+    color: #fff;
+    box-shadow: var(--adm-shadow);
+}
+
+.panel-hero .blob {
+    opacity: 0.45;
+}
+
+.panel-hero .blob-1 { width: 300px; height: 300px; top: -140px; left: -60px; }
+.panel-hero .blob-2 { width: 280px; height: 280px; bottom: -160px; right: 5%; }
+
+.panel-hero p {
+    color: #c9d4e5;
+    max-width: 40rem;
+}
+
+.panel-hero-body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+}
+
+.panel-hero-title {
+    margin: 0.25rem 0 0.4rem;
+    font-size: clamp(1.4rem, 2.6vw, 1.9rem);
+    font-weight: 800;
+}
+
+.panel-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+}
+
+.hero-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.85rem;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    font-size: 0.85rem;
+}
+
+.hero-chip .bi {
+    color: var(--cl-cyan);
+}
+
+/* ---------- CONSEJOS ---------- */
+.consejo {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    height: 100%;
+    padding: 0.9rem 1.1rem;
+    border-radius: 0.9rem;
+    border: 1px solid transparent;
+    font-size: 0.88rem;
+    line-height: 1.4;
+}
+
+.consejo > .bi {
+    font-size: 1.2rem;
+    line-height: 1.1;
+}
+
+.consejo-info { background-color: rgba(13, 110, 253, 0.07); border-color: rgba(13, 110, 253, 0.15); color: #0a4fb8; }
+.consejo-aviso { background-color: rgba(255, 193, 7, 0.14); border-color: rgba(255, 193, 7, 0.35); color: #6d4a00; }
+.consejo-exito { background-color: rgba(25, 135, 84, 0.08); border-color: rgba(25, 135, 84, 0.2); color: #0f5132; }
+
+/* ---------- INDICADORES ---------- */
+.kpi-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 1.15rem 1.25rem;
+}
+
+.kpi-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.85rem;
+}
+
+.kpi-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 0.85rem;
+    background: var(--cl-gradient);
+    color: #fff;
+    font-size: 1.15rem;
+}
+
+.kpi-icon.serie-vistas { background: var(--serie-vistas); }
+.kpi-icon.serie-descargas { background: var(--serie-descargas); }
+.kpi-icon.serie-guardados { background: var(--serie-guardados); }
+
+.kpi-value {
+    font-family: "Poppins", sans-serif;
+    font-size: 1.9rem;
+    font-weight: 700;
+    line-height: 1.05;
+}
+
+.kpi-label {
+    color: var(--cl-text-muted);
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.kpi-foot {
+    margin-top: auto;
+    padding-top: 0.5rem;
+    color: var(--cl-text-muted);
+    font-size: 0.78rem;
+}
+
+/* Los iconos de los botones dentro de un estado vacío no heredan el tamaño del icono ilustrativo */
+.empty-state .btn i {
+    display: inline;
+    margin: 0;
+    font-size: inherit;
+    color: inherit;
+}
+
+/* Mini KPIs en cuadrícula 2×2 (tarjeta de actividad del panel de administración) */
+.resumen-actividad {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    background-color: var(--cl-border, #e5e9f2);
+}
+
+.resumen-actividad > div {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto auto auto;
+    column-gap: 0.85rem;
+    row-gap: 0.15rem;
+    align-items: center;
+    padding: 1.1rem 1.25rem;
+    background-color: #fff;
+}
+
+.resumen-actividad .kpi-icon {
+    grid-row: 1 / span 3;
+    width: 2.4rem;
+    height: 2.4rem;
+    font-size: 1.05rem;
+}
+
+.resumen-actividad strong {
+    font-family: "Poppins", sans-serif;
+    font-size: 1.45rem;
+    line-height: 1.1;
+}
+
+.resumen-actividad small {
+    color: var(--cl-text-muted);
+    font-size: 0.8rem;
+}
+
+.resumen-actividad .tendencia {
+    justify-self: start;
+}
+
+@media (max-width: 420px) {
+    .resumen-actividad { grid-template-columns: 1fr; }
+}
+
+/* Variación frente al periodo anterior (flecha + texto: nunca solo color) */
+.tendencia {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.tendencia.sube { background-color: rgba(25, 135, 84, 0.12); color: var(--texto-sube); }
+.tendencia.baja { background-color: rgba(220, 53, 69, 0.1); color: var(--texto-baja); }
+.tendencia.igual { background-color: #eef1f6; color: var(--cl-text-muted); }
+.tendencia.nuevo { background-color: rgba(13, 110, 253, 0.1); color: #0a4fb8; }
+
+/* ---------- FILTRO DE PERIODO / PESTAÑAS ---------- */
+.periodo-filtro {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: 999px;
+    background-color: #fff;
+    border: 1px solid var(--adm-border);
+    box-shadow: var(--adm-shadow);
+}
+
+.periodo-filtro a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 0.95rem;
+    border-radius: 999px;
+    color: var(--cl-text-muted);
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.periodo-filtro a:hover {
+    color: var(--cl-navy);
+    background-color: #f1f4fa;
+}
+
+.periodo-filtro a.active {
+    background: var(--cl-gradient);
+    color: #fff;
+}
+
+.periodo-filtro .contador {
+    min-width: 1.4rem;
+    padding: 0 0.4rem;
+    border-radius: 999px;
+    background-color: rgba(13, 27, 42, 0.08);
+    font-size: 0.72rem;
+    text-align: center;
+}
+
+.periodo-filtro a.active .contador {
+    background-color: rgba(255, 255, 255, 0.22);
+}
+
+/* ---------- GRÁFICOS ---------- */
+.chart-box {
+    position: relative;
+    height: 280px;
+}
+
+.chart-box-sm {
+    height: 220px;
+}
+
+.leyenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.25rem;
+    margin: 0 0 0.75rem;
+    padding: 0;
+    list-style: none;
+    color: #666;
+    font-size: 0.82rem;
+    font-weight: 500;
+}
+
+.leyenda li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.muestra {
+    display: inline-block;
+    width: 0.8rem;
+    height: 0.8rem;
+    border-radius: 4px;
+}
+
+.muestra.serie-vistas { background-color: var(--serie-vistas); }
+.muestra.serie-descargas { background-color: var(--serie-descargas); }
+.muestra.serie-guardados { background-color: var(--serie-guardados); }
+
+.serie-texto-vistas { color: var(--serie-vistas); }
+.serie-texto-descargas { color: var(--serie-descargas); }
+.serie-texto-guardados { color: var(--serie-guardados); }
+
+.tabla-datos {
+    margin-top: 0.75rem;
+    font-size: 0.85rem;
+}
+
+.tabla-datos summary {
+    color: var(--cl-blue);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.tabla-datos table {
+    margin-top: 0.5rem;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- RANKING ---------- */
+.mi-puesto {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin: 1rem 1.25rem 0;
+    padding: 0.9rem 1rem;
+    border-radius: 0.9rem;
+    background: linear-gradient(135deg, rgba(13, 110, 253, 0.08), rgba(102, 16, 242, 0.08));
+}
+
+.mi-puesto-numero,
+.mi-posicion-numero {
+    font-family: "Poppins", sans-serif;
+    font-weight: 800;
+    background: var(--cl-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.mi-puesto-numero {
+    font-size: 2rem;
+    line-height: 1;
+}
+
+.ranking-mini,
+.top-libros,
+.lista-simple {
+    margin: 0;
+    padding: 0.5rem 0;
+    list-style: none;
+}
+
+.ranking-mini li,
+.top-libros li,
+.lista-simple li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 1.25rem;
+}
+
+.ranking-mini li + li,
+.top-libros li + li,
+.lista-simple li + li {
+    border-top: 1px solid var(--adm-border);
+}
+
+.ranking-mini li.es-yo,
+.top-libros li.es-yo,
+.admin-table tr.fila-yo > td {
+    background-color: rgba(102, 16, 242, 0.06);
+}
+
+.ranking-nombre,
+.top-info {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    min-width: 0;
+    line-height: 1.25;
+}
+
+.ranking-nombre strong,
+.top-info strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ranking-nombre small {
+    color: var(--cl-text-muted);
+}
+
+.ranking-puntos {
+    flex-shrink: 0;
+    font-weight: 700;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.medalla,
+.top-posicion {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 50%;
+    background-color: #eef1f6;
+    color: var(--cl-text-muted);
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.medalla-1 { background-color: var(--oro); color: #3d2a00; }
+.medalla-2 { background-color: var(--plata); color: #fff; }
+.medalla-3 { background-color: var(--bronce); color: #fff; }
+
+.top-posicion {
+    background: var(--cl-gradient);
+    color: #fff;
+}
+
+.avatar-sm {
+    width: 2rem;
+    height: 2rem;
+    font-size: 0.72rem;
+}
+
+.metricas-inline {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.85rem;
+    color: var(--cl-text-muted);
+    font-size: 0.8rem;
+}
+
+/* En las tablas las tres cifras van siempre en una sola línea */
+.admin-table .metricas-inline {
+    flex-wrap: nowrap;
+    gap: 0.75rem;
+}
+
+.metricas-inline .bi-eye { color: var(--serie-vistas); }
+.metricas-inline .bi-download { color: var(--serie-descargas); }
+.metricas-inline .bi-bookmark-heart { color: var(--serie-guardados); }
+
+/* Mi posición (pantalla de ranking) */
+.mi-posicion {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.25rem;
+    padding: 1.4rem 1.6rem;
+    border-radius: var(--adm-card-radius);
+    background-color: #fff;
+    border: 1px solid var(--adm-border);
+    box-shadow: var(--adm-shadow);
+}
+
+.mi-posicion-numero {
+    font-size: 3rem;
+    line-height: 1;
+}
+
+.mi-posicion p {
+    color: var(--cl-text-muted);
+}
+
+.mi-posicion-datos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+}
+
+.mi-posicion-datos div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.15;
+}
+
+.mi-posicion-datos strong {
+    font-family: "Poppins", sans-serif;
+    font-size: 1.3rem;
+}
+
+.mi-posicion-datos small {
+    color: var(--cl-text-muted);
+    font-size: 0.75rem;
+}
+
+/* Podio: el primer lugar al centro y más alto */
+.podio {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 1rem;
+    padding: 1.5rem 1rem 0;
+}
+
+.podio-lugar {
+    display: flex;
+    flex: 0 1 12rem;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+    min-width: 0;
+    text-align: center;
+}
+
+.podio-1 { order: 2; }
+.podio-2 { order: 1; }
+.podio-3 { order: 3; }
+
+.podio-nombre {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.podio-base {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15rem;
+    width: 100%;
+    margin-top: 0.6rem;
+    border-radius: 0.9rem 0.9rem 0 0;
+    color: #fff;
+    font-family: "Poppins", sans-serif;
+    font-weight: 700;
+}
+
+.podio-base .bi {
+    font-size: 1.4rem;
+}
+
+.podio-1 .podio-base { height: 7.5rem; background: linear-gradient(180deg, #f7c548, var(--oro)); color: #3d2a00; }
+.podio-2 .podio-base { height: 5.5rem; background: linear-gradient(180deg, #b6c2d1, var(--plata)); }
+.podio-3 .podio-base { height: 4.25rem; background: linear-gradient(180deg, #d98b59, var(--bronce)); }
+
+.podio-lugar.es-yo .avatar {
+    box-shadow: 0 0 0 4px rgba(102, 16, 242, 0.25);
+}
+
+/* ---------- METAS ---------- */
+.meta-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.9rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--adm-border);
+    border-radius: 0.9rem;
+    background-color: #fff;
+}
+
+.meta-icono {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.8rem;
+    background-color: rgba(102, 16, 242, 0.1);
+    color: var(--cl-violet);
+    font-size: 1.1rem;
+}
+
+.meta-cuerpo {
+    flex-grow: 1;
+    min-width: 0;
+}
+
+.meta-cuerpo .meter-track {
+    margin-top: 0.6rem;
+}
+
+.meta-estado {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.3rem;
+    color: var(--cl-text-muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.meta-completada {
+    border-color: rgba(25, 135, 84, 0.25);
+    background-color: rgba(25, 135, 84, 0.04);
+}
+
+.meta-completada .meta-icono { background-color: rgba(25, 135, 84, 0.14); color: #146c43; }
+.meta-completada .meta-estado { color: #146c43; }
+.meta-completada .meter-fill { background: linear-gradient(135deg, #20c997, #198754); }
+
+.meta-vencida .meta-icono { background-color: rgba(220, 53, 69, 0.1); color: #b02a37; }
+.meta-vencida .meta-estado { color: #b02a37; }
+.meta-vencida .meter-fill { background: #c4cedd; }
+
+.meta-acciones {
+    flex-shrink: 0;
+}
+
+.valores-actuales {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: 0.75rem;
+}
+
+.valor-actual {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+}
+
+.valor-actual > .bi {
+    color: var(--cl-violet);
+    font-size: 1.35rem;
+}
+
+.valor-actual div {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+}
+
+.valor-actual strong {
+    font-family: "Poppins", sans-serif;
+    font-size: 1.2rem;
+}
+
+.valor-actual small {
+    color: var(--cl-text-muted);
+    font-size: 0.75rem;
+}
+
+/* ---------- LOGROS ---------- */
+.logros {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
+    gap: 1rem;
+}
+
+.logro {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 1.25rem 1rem;
+    border: 1px dashed #d5dce8;
+    border-radius: 1rem;
+    text-align: center;
+}
+
+.logro-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.4rem;
+    height: 3.4rem;
+    margin-bottom: 0.35rem;
+    border-radius: 50%;
+    background-color: #eef1f6;
+    color: #9aa7ba;
+    font-size: 1.5rem;
+}
+
+.logro.desbloqueado {
+    border-style: solid;
+    border-color: rgba(102, 16, 242, 0.2);
+    background: linear-gradient(180deg, rgba(102, 16, 242, 0.05), transparent 70%);
+}
+
+.logro.desbloqueado .logro-icono {
+    background: var(--cl-gradient);
+    color: #fff;
+    box-shadow: var(--cl-glow);
+}
+
+.logro .meter-track {
+    margin-top: 0.4rem;
+}
+
+.logro-estado {
+    margin-top: 0.3rem;
+    color: #146c43;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.logros-mini {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.75rem;
+    list-style: none;
+}
+
+.logro-mini {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 1;
+    max-width: 4.25rem;
+    width: 100%;
+    margin-inline: auto;
+    border-radius: 50%;
+    background-color: #eef1f6;
+    color: #9aa7ba;
+    font-size: 1.35rem;
+}
+
+.logro-mini.desbloqueado {
+    background: var(--cl-gradient);
+    color: #fff;
+    box-shadow: var(--cl-glow);
+}
+
+/* ---------- PUBLICAR ---------- */
+.pasos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pasos li {
+    display: flex;
+    flex: 1 1 14rem;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.85rem 1rem;
+    border-radius: 0.9rem;
+    background-color: #fff;
+    border: 1px solid var(--adm-border);
+    color: var(--cl-text-muted);
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+.pasos li span {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 2.2rem;
+    height: 2.2rem;
+    border-radius: 50%;
+    background-color: #eef1f6;
+}
+
+.pasos li.activo {
+    color: var(--cl-navy);
+    border-color: rgba(102, 16, 242, 0.25);
+}
+
+.pasos li.activo span {
+    background: var(--cl-gradient);
+    color: #fff;
+}
+
+.lista-check {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.88rem;
+}
+
+.lista-check li {
+    position: relative;
+    padding-left: 1.6rem;
+}
+
+.lista-check li + li {
+    margin-top: 0.6rem;
+}
+
+.lista-check li::before {
+    content: "\F26E";
+    position: absolute;
+    left: 0;
+    color: #198754;
+    font-family: "bootstrap-icons";
+}
+
+#vistaPreviaLibro .book-cover {
+    height: 190px;
+    font-size: 1.15rem;
+}
+
+/* ---------- GRUPOS Y GLOSARIO ---------- */
+.cover-dot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-right: 0.3rem;
+    border-radius: 0.45rem;
+    color: #fff;
+    font-size: 0.75rem;
+    vertical-align: middle;
+}
+
+.meter-row .metricas-inline {
+    margin-top: 0.35rem;
+}
+
+.glosario {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 1rem 1.5rem;
+    margin: 0;
+}
+
+.glosario dt {
+    font-size: 0.9rem;
+}
+
+.glosario dd {
+    margin: 0.2rem 0 0;
+    color: var(--cl-text-muted);
+    font-size: 0.85rem;
+}
+
+@media (max-width: 575.98px) {
+    .panel-hero {
+        padding: 1.4rem 1.25rem;
+    }
+
+    .podio {
+        gap: 0.5rem;
+    }
+
+    .logros-mini {
+        gap: 0.5rem;
+    }
+}

@@ -1,6 +1,8 @@
 package com.example.ejemplodemo.controller.admin;
 
 import com.example.ejemplodemo.Service.CategoriaService;
+import com.example.ejemplodemo.Service.EstadisticasService;
+import com.example.ejemplodemo.dto.estadisticas.Periodo;
 import com.example.ejemplodemo.Service.LibroService;
 import com.example.ejemplodemo.Service.RolService;
 import com.example.ejemplodemo.Service.UsuarioAdminService;
@@ -15,19 +17,24 @@ import org.springframework.web.bind.annotation.RequestMapping;
 @RequestMapping("/admin")
 public class AdminPanelController {
 
+    private static final int TOP_LIBROS = 5;
+
     private final LibroService libroService;
     private final UsuarioAdminService usuarioAdminService;
     private final CategoriaService categoriaService;
     private final RolService rolService;
+    private final EstadisticasService estadisticasService;
 
     public AdminPanelController(LibroService libroService,
                                 UsuarioAdminService usuarioAdminService,
                                 CategoriaService categoriaService,
-                                RolService rolService) {
+                                RolService rolService,
+                                EstadisticasService estadisticasService) {
         this.libroService = libroService;
         this.usuarioAdminService = usuarioAdminService;
         this.categoriaService = categoriaService;
         this.rolService = rolService;
+        this.estadisticasService = estadisticasService;
     }
 
     @GetMapping
@@ -43,6 +50,10 @@ public class AdminPanelController {
         model.addAttribute("librosPorCategoria", categoriaService.librosPorCategoria());
         model.addAttribute("roles", rolService.listar());
         model.addAttribute("usuariosPorRol", rolService.usuariosPorRol());
+        // Actividad de lectura de los últimos 30 días y los libros más populares
+        model.addAttribute("resumen", estadisticasService.resumen(Periodo.MES, null));
+        model.addAttribute("topLibros", estadisticasService.rendimientoPlataforma(Periodo.MES).stream()
+                .limit(TOP_LIBROS).toList());
         return "admin/panel";
     }
 }

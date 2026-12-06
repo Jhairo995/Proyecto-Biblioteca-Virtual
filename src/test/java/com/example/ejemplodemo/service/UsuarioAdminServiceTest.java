@@ -1,7 +1,9 @@
 package com.example.ejemplodemo.service;
 
+import com.example.ejemplodemo.Repository.EventoLibroRepository;
 import com.example.ejemplodemo.Repository.LecturaRepository;
 import com.example.ejemplodemo.Repository.LibroRepository;
+import com.example.ejemplodemo.Repository.MetaEscritorRepository;
 import com.example.ejemplodemo.Repository.UsuarioRepository;
 import com.example.ejemplodemo.Service.ReglaNegocioException;
 import com.example.ejemplodemo.Service.RolService;
@@ -44,6 +46,10 @@ class UsuarioAdminServiceTest {
     private PasswordEncoder passwordEncoder;
     @Mock
     private SesionesUsuario sesionesUsuario;
+    @Mock
+    private EventoLibroRepository eventoRepository;
+    @Mock
+    private MetaEscritorRepository metaRepository;
     @InjectMocks
     private UsuarioAdminService usuarioAdminService;
 
@@ -262,6 +268,8 @@ class UsuarioAdminServiceTest {
         usuarioAdminService.eliminar(5L, usuario(1L, TipoAcceso.ADMINISTRADOR));
 
         verify(lecturaRepository).deleteByLector(lector);
+        verify(eventoRepository).desvincularUsuario(lector);
+        verify(metaRepository).eliminarDeEscritor(lector);
         verify(usuarioRepository).delete(lector);
         verify(sesionesUsuario).cerrar(lector.getCorreo());
     }

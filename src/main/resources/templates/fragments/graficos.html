@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<!-- Piezas de estadísticas compartidas por el panel del escritor y el del administrador.
+     Los gráficos los dibuja js/graficos.js (Chart.js) a partir de los atributos data-* del <canvas>. -->
+<body>
+
+<!-- Actividad diaria: visitas, descargas y guardados (una sola escala: todos son conteos de eventos) -->
+<div th:fragment="actividad(serie, descripcion)" class="grafico-actividad">
+    <div th:if="${serie.vacia()}" class="empty-state py-5">
+        <i class="bi bi-graph-up"></i>
+        Aún no hay actividad en este periodo. Las visitas, descargas y guardados aparecerán aquí día a día.
+    </div>
+    <th:block th:unless="${serie.vacia()}">
+        <ul class="leyenda" aria-label="Leyenda">
+            <li><span class="muestra serie-vistas"></span> Visitas</li>
+            <li><span class="muestra serie-descargas"></span> Descargas</li>
+            <li><span class="muestra serie-guardados"></span> Guardados en listas</li>
+        </ul>
+        <div class="chart-box">
+            <canvas data-grafico="actividad" role="img" th:aria-label="${descripcion}"
+                    th:attr="data-etiquetas=${#strings.listJoin(serie.etiquetas, '|')},
+                             data-vistas=${#strings.listJoin(serie.vistas, ',')},
+                             data-descargas=${#strings.listJoin(serie.descargas, ',')},
+                             data-guardados=${#strings.listJoin(serie.guardados, ',')}"></canvas>
+        </div>
+        <!-- Vista en tabla (accesible y útil para revisar cifras exactas): solo los días con actividad -->
+        <details class="tabla-datos">
+            <summary>Ver los datos en una tabla</summary>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr><th>Día</th><th class="text-end">Visitas</th><th class="text-end">Descargas</th><th class="text-end">Guardados</th></tr>
+                    </thead>
+                    <tbody>
+                        <th:block th:each="i : ${#numbers.sequence(#lists.size(serie.etiquetas) - 1, 0, -1)}">
+                            <tr th:if="${serie.vistas[i] + serie.descargas[i] + serie.guardados[i] > 0}">
+                                <td th:text="${serie.etiquetas[i]}">01/01</td>
+                                <td class="text-end" th:text="${serie.vistas[i]}">0</td>
+                                <td class="text-end" th:text="${serie.descargas[i]}">0</td>
+                                <td class="text-end" th:text="${serie.guardados[i]}">0</td>
+                            </tr>
+                        </th:block>
+                    </tbody>
+                </table>
+            </div>
+        </details>
+    </th:block>
+</div>
+
+<!-- Visitas por día de la semana (una sola serie: el título la nombra, no hace falta leyenda) -->
+<div th:fragment="semana(serie)">
+    <div th:if="${serie.totalVistas() == 0}" class="empty-state py-4">
+        <i class="bi bi-calendar-week"></i>
+        Sin visitas en este periodo.
+    </div>
+    <th:block th:unless="${serie.totalVistas() == 0}">
+        <p class="small text-muted mb-2" th:if="${serie.diaMasActivo() != null}">
+            Día con más visitas: <strong th:text="${serie.diaMasActivo()}">Lun</strong>
+        </p>
+        <div class="chart-box chart-box-sm">
+            <canvas data-grafico="barras" data-nombre="Visitas" role="img"
+                    aria-label="Visitas por día de la semana"
+                    th:attr="data-etiquetas=${#strings.listJoin(serie.diasSemana, '|')},
+                             data-valores=${#strings.listJoin(serie.vistasPorDiaSemana, ',')}"></canvas>
+        </div>
+    </th:block>
+</div>
+
+<!-- Visitas, descargas y guardados en una línea, con ícono y texto alternativo -->
+<span th:fragment="metricasInline(m)" class="metricas-inline">
+    <span title="Visitas"><i class="bi bi-eye" aria-hidden="true"></i> <span th:text="${m.vistas}">0</span><span class="visually-hidden"> visitas</span></span>
+    <span title="Descargas"><i class="bi bi-download" aria-hidden="true"></i> <span th:text="${m.descargas}">0</span><span class="visually-hidden"> descargas</span></span>
+    <span title="Guardados en listas"><i class="bi bi-bookmark-heart" aria-hidden="true"></i> <span th:text="${m.guardados}">0</span><span class="visually-hidden"> guardados</span></span>
+</span>
+
+<!-- Rendimiento por grupo (categorías o tipo de acceso), con barras proporcionales al puntaje -->
+<div th:fragment="grupos(lista)">
+    <p th:if="${#lists.isEmpty(lista)}" class="text-muted mb-0">Sin datos en este periodo.</p>
+    <th:block th:unless="${#lists.isEmpty(lista)}">
+        <div th:each="g : ${lista}" class="meter-row" th:with="porcentaje=${g.porcentaje}">
+            <div class="d-flex justify-content-between align-items-center gap-2 small">
+                <span class="fw-semibold text-truncate">
+                    <span class="cover-dot" th:classappend="${g.portada}"><i class="bi" th:classappend="${g.icono}"></i></span>
+                    <span th:text="${g.nombre}">Grupo</span>
+                    <span class="text-muted fw-normal" th:text="|· ${g.libros} libro(s)|">· 0 libros</span>
+                </span>
+                <span class="text-muted text-nowrap" th:text="|${g.metricas.puntaje} pts|">0 pts</span>
+            </div>
+            <div class="meter-track" role="progressbar" th:aria-valuenow="${porcentaje}" aria-valuemin="0" aria-valuemax="100"
+                 th:aria-label="${g.nombre}">
+                <div class="meter-fill" th:style="|width: ${porcentaje}%|"></div>
+            </div>
+            <div th:replace="~{fragments/graficos :: metricasInline(${g.metricas})}"></div>
+        </div>
+    </th:block>
+</div>
+
+<!-- Avance de una meta del escritor -->
+<div th:fragment="progresoMeta(p, conAcciones)" class="meta-item" th:classappend="${'meta-' + p.estado()}">
+    <span class="meta-icono"><i class="bi" th:classappend="${p.completada()} ? 'bi-check-lg' : ${p.meta.tipo.icono}"></i></span>
+    <div class="meta-cuerpo">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+            <div class="min-w-0">
+                <strong th:text="|${p.meta.objetivo} ${p.meta.tipo.unidad}|">500 visitas</strong>
+                <small class="d-block text-muted">
+                    <span th:text="|${p.actual} de ${p.meta.objetivo}|">0 de 500</span>
+                    <th:block th:if="${!p.completada()}"> · faltan <span th:text="${p.faltan()}">500</span></th:block>
+                </small>
+            </div>
+            <span class="meta-estado">
+                <th:block th:if="${p.completada()}"><i class="bi bi-patch-check-fill"></i> Cumplida</th:block>
+                <th:block th:if="${p.vencida()}"><i class="bi bi-clock-history"></i> Vencida</th:block>
+                <th:block th:if="${!p.completada() and !p.vencida()}">
+                    <i class="bi bi-hourglass-split"></i>
+                    <span th:if="${p.diasRestantes() == null}">Sin fecha límite</span>
+                    <span th:if="${p.diasRestantes() != null and p.diasRestantes() == 0}">Vence hoy</span>
+                    <span th:if="${p.diasRestantes() != null and p.diasRestantes() > 0}" th:text="|${p.diasRestantes()} día(s)|">5 días</span>
+                </th:block>
+            </span>
+        </div>
+        <div class="meter-track" role="progressbar" th:aria-valuenow="${p.porcentaje()}" aria-valuemin="0" aria-valuemax="100"
+             th:aria-label="|Avance de la meta: ${p.porcentaje()}%|">
+            <div class="meter-fill" th:style="|width: ${p.porcentaje()}%|"></div>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mt-1">
+            <small class="fw-semibold" th:text="|${p.porcentaje()}%|">0%</small>
+            <small class="text-muted" th:if="${p.meta.fechaLimite != null}"
+                   th:text="|Hasta el ${#temporals.format(p.meta.fechaLimite, 'dd/MM/yyyy')}|">Hasta</small>
+        </div>
+    </div>
+    <form th:if="${conAcciones}" th:action="@{/escritor/metas/{id}/eliminar(id=${p.meta.id})}" method="post" class="meta-acciones">
+        <button type="submit" class="btn btn-icon btn-light" title="Eliminar meta" aria-label="Eliminar meta">
+            <i class="bi bi-trash3"></i>
+        </button>
+    </form>
+</div>
+
+
+<!-- Indicadores del periodo con su tendencia frente al periodo anterior -->
+<th:block th:fragment="kpis(resumen)">
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3">
+            <div class="admin-card kpi-card">
+                <div class="kpi-top">
+                    <span class="kpi-icon serie-vistas"><i class="bi bi-eye-fill"></i></span>
+                    <span th:replace="~{fragments/escritor :: tendencia(${resumen.vistas})}"></span>
+                </div>
+                <div class="kpi-value" th:text="${resumen.actual.vistas}">0</div>
+                <div class="kpi-label">Visitas</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="admin-card kpi-card">
+                <div class="kpi-top">
+                    <span class="kpi-icon serie-descargas"><i class="bi bi-download"></i></span>
+                    <span th:replace="~{fragments/escritor :: tendencia(${resumen.descargas})}"></span>
+                </div>
+                <div class="kpi-value" th:text="${resumen.actual.descargas}">0</div>
+                <div class="kpi-label">Descargas</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="admin-card kpi-card">
+                <div class="kpi-top">
+                    <span class="kpi-icon serie-guardados"><i class="bi bi-bookmark-heart-fill"></i></span>
+                    <span th:replace="~{fragments/escritor :: tendencia(${resumen.guardados})}"></span>
+                </div>
+                <div class="kpi-value" th:text="${resumen.actual.guardados}">0</div>
+                <div class="kpi-label">Guardados en listas</div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="admin-card kpi-card">
+                <div class="kpi-top">
+                    <span class="kpi-icon"><i class="bi bi-people-fill"></i></span>
+                    <span th:replace="~{fragments/escritor :: tendencia(${resumen.lectores})}"></span>
+                </div>
+                <div class="kpi-value" th:text="${resumen.actual.lectores}">0</div>
+                <div class="kpi-label">Lectores únicos</div>
+            </div>
+        </div>
+    </div>
+</th:block>
+
+</body>
+</html>

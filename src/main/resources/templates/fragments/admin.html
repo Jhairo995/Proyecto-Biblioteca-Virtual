@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" th:href="@{/css/estilo.css}">
     <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <link rel="stylesheet" th:href="@{/css/metricas.css}">
 </head>
 
 <body>
@@ -33,6 +34,7 @@
         <nav class="admin-nav">
             <span class="admin-nav-label">General</span>
             <a th:replace="~{fragments/admin :: navItem('panel', ${activo}, '/admin', 'bi-grid-1x2', 'Panel general')}"></a>
+            <a th:replace="~{fragments/admin :: navItem('estadisticas', ${activo}, '/admin/estadisticas', 'bi-graph-up-arrow', 'Estadísticas')}"></a>
 
             <span class="admin-nav-label">Catálogo</span>
             <a class="admin-nav-link" th:href="@{/admin/libros}" th:classappend="${activo == 'libros'} ? 'active'"

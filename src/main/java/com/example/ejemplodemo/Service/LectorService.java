@@ -58,6 +58,11 @@ public class LectorService {
         return libro.getNivelAcceso() == NivelCuenta.GRATUITO || lector.getNivelCuenta() == NivelCuenta.PREMIUM;
     }
 
+    // Descargar el PDF es un beneficio del plan Premium
+    public boolean puedeDescargar(Usuario lector) {
+        return lector.getNivelCuenta() == NivelCuenta.PREMIUM;
+    }
+
     public Libro agregarALista(Usuario lector, Long libroId) {
         Libro libro = libroPublicado(libroId);
         if (!lecturaRepository.existsByLectorAndLibro(lector, libro)) {

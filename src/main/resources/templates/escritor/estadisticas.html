@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/escritor :: head('Estadísticas')}"></head>
+
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{fragments/escritor :: sidebar('estadisticas')}"></aside>
+
+    <main class="admin-main">
+        <header th:replace="~{fragments/escritor :: topbar('Estadísticas', 'Visitas, descargas y lectores de tus libros en el periodo que elijas.')}"></header>
+
+        <div class="admin-content">
+            <div th:replace="~{fragments/admin :: alertas}"></div>
+
+            <div class="admin-page-head">
+                <p class="mb-0 text-muted" th:text="${periodo.esHistorico()} ? 'Mostrando todo el historial de tus libros.' : |Comparado con los ${periodo.dias} días anteriores.|">Periodo</p>
+                <nav th:replace="~{fragments/escritor :: filtroPeriodo('/escritor/estadisticas')}"></nav>
+            </div>
+
+            <!-- Indicadores del periodo -->
+            <div th:replace="~{fragments/graficos :: kpis(${resumen})}"></div>
+
+            <div class="row g-4 mb-4">
+                <div class="col-xl-8">
+                    <section class="admin-card h-100">
+                        <div class="admin-card-header">
+                            <h2><i class="bi bi-activity text-primary"></i> Actividad diaria</h2>
+                            <small class="text-muted" th:text="${periodo.esHistorico()} ? 'Últimos 90 días' : |Últimos ${periodo.dias} días|">Últimos días</small>
+                        </div>
+                        <div class="p-4">
+                            <div th:replace="~{fragments/graficos :: actividad(${serie}, 'Actividad diaria de tus libros en el periodo elegido')}"></div>
+                        </div>
+                    </section>
+                </div>
+                <div class="col-xl-4">
+                    <section class="admin-card h-100">
+                        <div class="admin-card-header">
+                            <h2><i class="bi bi-calendar-week text-primary"></i> Visitas por día de la semana</h2>
+                        </div>
+                        <div class="p-4">
+                            <div th:replace="~{fragments/graficos :: semana(${serie})}"></div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- Rendimiento por libro -->
+            <section class="admin-card mb-4">
+                <div class="admin-card-header">
+                    <h2><i class="bi bi-table text-primary"></i> Rendimiento por libro</h2>
+                    <small class="text-muted">Ordenado por puntaje de popularidad</small>
+                </div>
+                <div th:if="${#lists.isEmpty(rendimiento)}" class="empty-state">
+                    <i class="bi bi-journal-x"></i>
+                    Todavía no tienes libros. <a th:href="@{/escritor/publicar}">Publica el primero</a>.
+                </div>
+                <div th:unless="${#lists.isEmpty(rendimiento)}" class="table-responsive">
+                    <table class="table admin-table align-middle">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Libro</th>
+                                <th class="text-end">Visitas</th>
+                                <th class="text-end">Descargas</th>
+                                <th class="text-end">Guardados</th>
+                                <th class="text-end">Lectores</th>
+                                <th class="text-end" title="Porcentaje de visitas que terminaron en descarga">Conversión</th>
+                                <th style="min-width: 10rem">Puntaje</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="fila, i : ${rendimiento}" th:with="m=${fila.metricas}">
+                                <td class="text-muted fw-semibold" th:text="${i.count}">1</td>
+                                <td>
+                                    <div class="cell-main">
+                                        <span class="cover-chip" th:classappend="${fila.libro.portada}"><i class="bi bi-book"></i></span>
+                                        <span>
+                                            <strong th:text="${fila.libro.titulo}">Título</strong>
+                                            <small>
+                                                <span th:replace="~{fragments/escritor :: estado(${fila.libro})}"></span>
+                                                <span th:if="${fila.libro.nivelAcceso.name() == 'PREMIUM'}" class="ms-1"><i class="bi bi-stars text-warning"></i> Premium</span>
+                                            </small>
+                                        </span>
+                                    </div>
+                                </td>
+                                <td class="text-end fw-semibold" th:text="${m.vistas}">0</td>
+                                <td class="text-end" th:text="${m.descargas}">0</td>
+                                <td class="text-end" th:text="${m.guardados}">0</td>
+                                <td class="text-end" th:text="${m.lectores}">0</td>
+                                <td class="text-end" th:text="|${m.conversion()}%|">0%</td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="meter-track flex-grow-1 mt-0" role="progressbar"
+                                             th:with="ancho=${maxPuntaje == 0 ? 0 : m.puntaje() * 100 / maxPuntaje}"
+                                             th:aria-valuenow="${ancho}" aria-valuemin="0" aria-valuemax="100" th:aria-label="|Puntaje de ${fila.libro.titulo}|">
+                                            <div class="meter-fill" th:style="|width: ${ancho}%|"></div>
+                                        </div>
+                                        <span class="small fw-semibold text-nowrap" th:text="${m.puntaje()}">0</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <section class="admin-card h-100">
+                        <div class="admin-card-header">
+                            <h2><i class="bi bi-tags text-primary"></i> Por categoría</h2>
+                        </div>
+                        <div class="p-4">
+                            <div th:replace="~{fragments/graficos :: grupos(${categorias})}"></div>
+                        </div>
+                    </section>
+                </div>
+                <div class="col-lg-6">
+                    <section class="admin-card h-100">
+                        <div class="admin-card-header">
+                            <h2><i class="bi bi-stars text-primary"></i> Gratuitos frente a Premium</h2>
+                        </div>
+                        <div class="p-4">
+                            <div th:replace="~{fragments/graficos :: grupos(${accesos})}"></div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- Glosario -->
+            <section class="admin-card p-4 mt-4">
+                <h2 class="form-section-title"><i class="bi bi-question-circle"></i> ¿Cómo se calculan?</h2>
+                <dl class="glosario">
+                    <div><dt><i class="bi bi-eye serie-texto-vistas"></i> Visitas</dt><dd>Veces que un lector abrió tu libro en el visor. Si lo vuelve a abrir en menos de 30 minutos no suma otra.</dd></div>
+                    <div><dt><i class="bi bi-download serie-texto-descargas"></i> Descargas</dt><dd>Descargas del PDF hechas por lectores Premium.</dd></div>
+                    <div><dt><i class="bi bi-bookmark-heart serie-texto-guardados"></i> Guardados</dt><dd>Lectores que agregaron el libro a su lista de lectura.</dd></div>
+                    <div><dt><i class="bi bi-people"></i> Lectores únicos</dt><dd>Personas distintas que abrieron al menos uno de tus libros.</dd></div>
+                    <div><dt><i class="bi bi-trophy"></i> Puntaje</dt><dd>Visitas + 3 × guardados + 5 × descargas. Ordena los rankings.</dd></div>
+                </dl>
+            </section>
+        </div>
+    </main>
+</div>
+
+<th:block th:replace="~{fragments/escritor :: scripts(true)}"></th:block>
+</body>
+</html>

@@ -1,5 +1,6 @@
 package com.example.ejemplodemo.service;
 
+import com.example.ejemplodemo.Repository.EventoLibroRepository;
 import com.example.ejemplodemo.Repository.LecturaRepository;
 import com.example.ejemplodemo.Repository.LibroRepository;
 import com.example.ejemplodemo.Repository.UsuarioRepository;
@@ -44,6 +45,8 @@ class LibroAdminServiceTest {
     private CategoriaService categoriaService;
     @Mock
     private AlmacenamientoService almacenamientoService;
+    @Mock
+    private EventoLibroRepository eventoRepository;
     @InjectMocks
     private LibroAdminService libroAdminService;
 
@@ -129,7 +132,7 @@ class LibroAdminServiceTest {
     }
 
     @Test
-    @DisplayName("Eliminar un libro quita sus lecturas, el registro y el archivo")
+    @DisplayName("Eliminar un libro quita sus lecturas, sus estadísticas, el registro y el archivo")
     void eliminaLibro() {
         Libro libro = new Libro();
         libro.setId(3L);
@@ -139,6 +142,7 @@ class LibroAdminServiceTest {
         libroAdminService.eliminar(3L);
 
         verify(lecturaRepository).deleteByLibro(libro);
+        verify(eventoRepository).eliminarDeLibro(libro);
         verify(libroRepository).delete(libro);
         verify(almacenamientoService).eliminar("libro.pdf");
     }

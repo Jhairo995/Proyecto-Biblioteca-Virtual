@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/escritor :: head('Resumen')}"></head>
+
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{fragments/escritor :: sidebar('resumen')}"></aside>
+
+    <main class="admin-main">
+        <header th:replace="~{fragments/escritor :: topbar('Resumen', 'Así les va a tus libros en los últimos 30 días.')}"></header>
+
+        <div class="admin-content">
+            <div th:replace="~{fragments/admin :: alertas}"></div>
+
+            <!-- Bienvenida -->
+            <section class="panel-hero mb-4">
+                <span class="blob blob-1"></span>
+                <span class="blob blob-2"></span>
+                <div class="panel-hero-body">
+                    <div>
+                        <span class="hero-badge mb-2"><i class="bi bi-feather"></i> Estudio del escritor</span>
+                        <h2 class="panel-hero-title">Hola, <span class="text-gradient" th:text="${usuarioActual.nombre}">escritor</span></h2>
+                        <p class="mb-3">Revisa cómo rinden tus libros, cumple tus metas y escala en el ranking de escritores.</p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <span class="hero-chip" th:if="${puesto != null}">
+                                <i class="bi bi-trophy-fill"></i> Puesto <strong th:text="|#${puesto.puesto}|">#1</strong>
+                                <span th:text="|de ${totalEscritores}|">de 10</span>
+                            </span>
+                            <span class="hero-chip"><i class="bi bi-journal-check"></i> <strong th:text="${publicados}">0</strong> publicados</span>
+                            <span class="hero-chip"><i class="bi bi-award"></i> <strong th:text="${logrosDesbloqueados}">0</strong>/<span th:text="${#lists.size(logros)}">10</span> logros</span>
+                        </div>
+                    </div>
+                    <div class="panel-hero-actions">
+                        <a th:href="@{/escritor/publicar}" class="btn btn-light"><i class="bi bi-cloud-arrow-up"></i> Publicar libro</a>
+                        <a th:href="@{/escritor/estadisticas}" class="btn btn-outline-light"><i class="bi bi-graph-up"></i> Ver estadísticas</a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Consejos -->
+            <div th:unless="${#lists.isEmpty(consejos)}" class="row g-3 mb-4">
+                <div th:each="consejo : ${consejos}" class="col-md-6" th:classappend="${#lists.size(consejos) > 2} ? 'col-xxl-3' : 'col-xxl-6'">
+                    <div class="consejo" th:classappend="${'consejo-' + consejo.tono}">
+                        <i class="bi" th:classappend="${consejo.icono}"></i>
+                        <span th:text="${consejo.texto}">Consejo</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Indicadores de los últimos 30 días -->
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-xl-3">
+                    <div class="admin-card kpi-card">
+                        <div class="kpi-top">
+                            <span class="kpi-icon serie-vistas"><i class="bi bi-eye-fill"></i></span>
+                            <span th:replace="~{fragments/escritor :: tendencia(${resumen.vistas})}"></span>
+                        </div>
+                        <div class="kpi-value" th:text="${resumen.actual.vistas}">0</div>
+                        <div class="kpi-label">Visitas · 30 días</div>
+                        <small class="kpi-foot" th:text="|${historico.vistas} en total|">0 en total</small>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="admin-card kpi-card">
+                        <div class="kpi-top">
+                            <span class="kpi-icon serie-descargas"><i class="bi bi-download"></i></span>
+                            <span th:replace="~{fragments/escritor :: tendencia(${resumen.descargas})}"></span>
+                        </div>
+                        <div class="kpi-value" th:text="${resumen.actual.descargas}">0</div>
+                        <div class="kpi-label">Descargas · 30 días</div>
+                        <small class="kpi-foot" th:text="|${historico.descargas} en total|">0 en total</small>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="admin-card kpi-card">
+                        <div class="kpi-top">
+                            <span class="kpi-icon serie-guardados"><i class="bi bi-bookmark-heart-fill"></i></span>
+                            <span th:replace="~{fragments/escritor :: tendencia(${resumen.guardados})}"></span>
+                        </div>
+                        <div class="kpi-value" th:text="${resumen.actual.guardados}">0</div>
+                        <div class="kpi-label">Guardados en listas · 30 días</div>
+                        <small class="kpi-foot" th:text="|${historico.guardados} en total|">0 en total</small>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="admin-card kpi-card">
+                        <div class="kpi-top">
+                            <span class="kpi-icon"><i class="bi bi-people-fill"></i></span>
+                            <span th:replace="~{fragments/escritor :: tendencia(${resumen.lectores})}"></span>
+                        </div>
+                        <div class="kpi-value" th:text="${resumen.actual.lectores}">0</div>
+                        <div class="kpi-label">Lectores únicos · 30 días</div>
+                        <small class="kpi-foot" th:text="|${historico.lectores} en total|">0 en total</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4 mb-4">
+                <!-- Actividad -->
+                <div class="col-xl-8">
+                    <section class="admin-card h-100">
+                        <div class="admin-card-header">
+                            <h2><i class="bi bi-activity text-primary"></i> Actividad de los últimos 30 días</h2>
+                            <a th:href="@{/escritor/estadisticas}" class="btn btn-sm btn-light">Más detalle</a>
+                        </div>
+                        <div class="p-4">
+                            <div th:replace="~{fragments/graficos :: actividad(${serie}, 'Actividad diaria de tus libros en los últimos 30 días')}"></div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Ranking -->
+                <div class="col-xl-4">
+                    <section class="admin-card h-100 d-flex flex-column">
+                        <div class="admin-card-header">
+                            <h2><i class="bi bi-trophy text-primary"></i> Top de escritores</h2>
+                            <a th:href="@{/escritor/ranking}" class="btn btn-sm btn-light">Ver ranking</a>
+                        </div>
+                        <div class="mi-puesto" th:if="${puesto != null}">
+                            <span class="mi-puesto-numero" th:text="|#${puesto.puesto}|">#1</span>
+                            <div>
+                                <strong th:text="|Estás en el puesto ${puesto.puesto} de ${totalEscritores}|">Estás en el puesto 1</strong>
+                                <small class="d-block text-muted" th:if="${puntosParaSubir != null}"
+                                       th:text="|Te faltan ${puntosParaSubir} puntos para alcanzar al siguiente|">Te faltan puntos</small>
+                                <small class="d-block text-muted" th:if="${puntosParaSubir == null and puesto.puntaje > 0}">¡Lideras el ranking!</small>
+                                <small class="d-block text-muted" th:if="${puesto.puntaje == 0}">Suma tus primeras visitas para escalar.</small>
+                            </div>
+                        </div>
+                        <ol class="ranking-mini flex-grow-1">
+                            <li th:each="fila : ${ranking}" th:classappend="${fila.escritor.id == usuarioActual.id} ? 'es-yo'">
+                                <span class="medalla" th:classappend="${fila.enPodio} ? ${'medalla-' + fila.puesto}" th:text="${fila.puesto}">1</span>
+                                <span class="avatar avatar-sm" th:text="${fila.escritor.iniciales}">AB</span>
+                                <span class="ranking-nombre">
+                                    <strong th:text="${fila.escritor.id == usuarioActual.id} ? 'Tú' : ${fila.escritor.nombre}">Nombre</strong>
+                                    <small th:text="|${fila.librosPublicados} libro(s)|">0 libros</small>
+                                </span>
+                                <span class="ranking-puntos" th:text="|${fila.puntaje} pts|">0 pts</span>
+                            </li>
+                        </ol>
+                        <p class="small text-muted px-4 pb-3 mb-0">
+                            Puntaje = visitas + 3 × guardados + 5 × descargas (histórico).
+                        </p>
+                    </section>
+                </div>
+            </div>
+
+            <div class="row g-4 mb-4">
+                <!-- Mejores libros -->
+                <div class="col-lg-6">
+                    <section class="admin-card h-100">
+                        <div class="admin-card-header">
+                            <h2><i class="bi bi-fire text-primary"></i> Tus libros más populares</h2>
+                            <a th:href="@{/escritor/libros}" class="btn btn-sm btn-light">Mis libros</a>
+                        </div>
+                        <div th:if="${#lists.isEmpty(mejores)}" class="empty-state">
+                            <i class="bi bi-bar-chart"></i>
+                            Cuando los lectores abran tus libros verás aquí los más populares.
+                        </div>
+                        <ol th:unless="${#lists.isEmpty(mejores)}" class="top-libros">
+                            <li th:each="fila, i : ${mejores}">
+                                <span class="top-posicion" th:text="${i.count}">1</span>
+                                <span class="cover-chip" th:classappend="${fila.libro.portada}"><i class="bi bi-book"></i></span>
+                                <span class="top-info">
+                                    <strong th:text="${fila.libro.titulo}">Título</strong>
+                                    <span th:replace="~{fragments/graficos :: metricasInline(${fila.metricas})}"></span>
+                                </span>
+                                <span class="ranking-puntos" th:text="|${fila.metricas.puntaje} pts|">0 pts</span>
+                            </li>
+                        </ol>
+                    </section>
+                </div>
+
+                <!-- Metas -->
+                <div class="col-lg-6">
+                    <section class="admin-card h-100">
+                        <div class="admin-card-header">
+                            <h2><i class="bi bi-bullseye text-primary"></i> Mis metas</h2>
+                            <a th:href="@{/escritor/metas}" class="btn btn-sm btn-light"
+                               th:text="${totalMetas > 0} ? |Ver todas (${totalMetas})| : 'Crear meta'">Ver todas</a>
+                        </div>
+                        <div th:if="${#lists.isEmpty(metas)}" class="empty-state">
+                            <i class="bi bi-flag"></i>
+                            Aún no tienes metas. Propón una, por ejemplo «llegar a 100 visitas este mes».
+                            <div class="mt-3"><a th:href="@{/escritor/metas}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> Nueva meta</a></div>
+                        </div>
+                        <div th:unless="${#lists.isEmpty(metas)}" class="p-4 d-grid gap-3">
+                            <div th:each="p : ${metas}" th:replace="~{fragments/graficos :: progresoMeta(${p}, false)}"></div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <!-- Logros -->
+                <div class="col-lg-6">
+                    <section class="admin-card h-100">
+                        <div class="admin-card-header">
+                            <h2><i class="bi bi-award text-primary"></i> Logros</h2>
+                            <span class="badge-sistema" th:text="|${logrosDesbloqueados} de ${#lists.size(logros)}|">0 de 10</span>
+                        </div>
+                        <ul class="logros-mini p-4 mb-0">
+                            <li th:each="logro : ${logros}" class="logro-mini" th:classappend="${logro.desbloqueado} ? 'desbloqueado'"
+                                th:title="${logro.titulo + ': ' + logro.descripcion}">
+                                <i class="bi" th:classappend="${logro.desbloqueado} ? ${logro.icono} : 'bi-lock-fill'" aria-hidden="true"></i>
+                                <span class="visually-hidden" th:text="${logro.titulo + (logro.desbloqueado ? ' (desbloqueado)' : ' (bloqueado)')}">Logro</span>
+                            </li>
+                        </ul>
+                        <div class="px-4 pb-4">
+                            <a th:href="@{/escritor/metas}" class="small fw-semibold text-decoration-none">Ver todos los logros <i class="bi bi-arrow-right"></i></a>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Libros recientes -->
+                <div class="col-lg-6">
+                    <section class="admin-card h-100">
+                        <div class="admin-card-header">
+                            <h2><i class="bi bi-clock-history text-primary"></i> Últimos envíos</h2>
+                            <span class="small text-muted text-end" th:text="|${publicados} publicados · ${enRevision} en revisión · ${rechazados} rechazados|">estado</span>
+                        </div>
+                        <div th:if="${#lists.isEmpty(recientes)}" class="empty-state">
+                            <i class="bi bi-journal-plus"></i>
+                            Aún no has publicado libros.
+                            <div class="mt-3"><a th:href="@{/escritor/publicar}" class="btn btn-sm btn-primary"><i class="bi bi-cloud-arrow-up"></i> Publicar mi primer libro</a></div>
+                        </div>
+                        <ul th:unless="${#lists.isEmpty(recientes)}" class="lista-simple">
+                            <li th:each="libro : ${recientes}">
+                                <span class="cover-chip" th:classappend="${libro.portada}"><i class="bi bi-book"></i></span>
+                                <span class="top-info">
+                                    <strong th:text="${libro.titulo}">Título</strong>
+                                    <small class="text-muted" th:text="${(libro.categoria?.nombre ?: 'Sin categoría') + ' · ' + #temporals.format(libro.fechaRegistro, 'dd/MM/yyyy')}">Categoría</small>
+                                </span>
+                                <span th:replace="~{fragments/escritor :: estado(${libro})}"></span>
+                            </li>
+                        </ul>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<th:block th:replace="~{fragments/escritor :: scripts(true)}"></th:block>
+</body>
+</html>

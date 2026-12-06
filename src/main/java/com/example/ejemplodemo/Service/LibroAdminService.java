@@ -1,5 +1,6 @@
 package com.example.ejemplodemo.Service;
 
+import com.example.ejemplodemo.Repository.EventoLibroRepository;
 import com.example.ejemplodemo.Repository.LecturaRepository;
 import com.example.ejemplodemo.Repository.LibroRepository;
 import com.example.ejemplodemo.Repository.UsuarioRepository;
@@ -30,17 +31,20 @@ public class LibroAdminService {
     private final UsuarioRepository usuarioRepository;
     private final CategoriaService categoriaService;
     private final AlmacenamientoService almacenamientoService;
+    private final EventoLibroRepository eventoRepository;
 
     public LibroAdminService(LibroRepository libroRepository,
                              LecturaRepository lecturaRepository,
                              UsuarioRepository usuarioRepository,
                              CategoriaService categoriaService,
-                             AlmacenamientoService almacenamientoService) {
+                             AlmacenamientoService almacenamientoService,
+                             EventoLibroRepository eventoRepository) {
         this.libroRepository = libroRepository;
         this.lecturaRepository = lecturaRepository;
         this.usuarioRepository = usuarioRepository;
         this.categoriaService = categoriaService;
         this.almacenamientoService = almacenamientoService;
+        this.eventoRepository = eventoRepository;
     }
 
     public Page<Libro> buscar(String texto, EstadoLibro estado, Long categoriaId, Pageable pageable) {
@@ -84,6 +88,7 @@ public class LibroAdminService {
     public Libro eliminar(Long id) {
         Libro libro = buscar(id);
         lecturaRepository.deleteByLibro(libro);
+        eventoRepository.eliminarDeLibro(libro);
         libroRepository.delete(libro);
         eliminarArchivoAlTerminar(libro.getArchivo(), null);
         return libro;

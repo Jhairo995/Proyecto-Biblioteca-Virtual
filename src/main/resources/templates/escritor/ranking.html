@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/escritor :: head('Ranking')}"></head>
+
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{fragments/escritor :: sidebar('ranking')}"></aside>
+
+    <main class="admin-main">
+        <header th:replace="~{fragments/escritor :: topbar('Ranking de escritores', 'Compara tu popularidad con la de los demás escritores de CodeLibrary.')}"></header>
+
+        <div class="admin-content">
+            <div th:replace="~{fragments/admin :: alertas}"></div>
+
+            <div class="admin-page-head">
+                <p class="mb-0 text-muted">Puntaje = visitas + 3 × guardados + 5 × descargas.</p>
+                <nav th:replace="~{fragments/escritor :: filtroPeriodo('/escritor/ranking')}"></nav>
+            </div>
+
+            <!-- Mi posición -->
+            <section class="mi-posicion mb-4" th:if="${puesto != null}">
+                <span class="mi-posicion-numero" th:text="|#${puesto.puesto}|">#1</span>
+                <div class="flex-grow-1">
+                    <h2 class="h5 fw-bold mb-1" th:text="|Estás en el puesto ${puesto.puesto} de ${#lists.size(ranking)} escritores|">Puesto</h2>
+                    <p class="mb-0" th:if="${puntosParaSubir != null}" th:text="|Te faltan ${puntosParaSubir} puntos para alcanzar al escritor que tienes delante.|">Faltan puntos</p>
+                    <p class="mb-0" th:if="${puntosParaSubir == null and puesto.puntaje > 0}">¡Ocupas el primer lugar en este periodo!</p>
+                    <p class="mb-0" th:if="${puesto.puntaje == 0}">Aún no sumas puntos en este periodo. Cada visita, guardado y descarga cuenta.</p>
+                </div>
+                <div class="mi-posicion-datos">
+                    <div><strong th:text="${puesto.puntaje}">0</strong><small>puntos</small></div>
+                    <div><strong th:text="${puesto.metricas.vistas}">0</strong><small>visitas</small></div>
+                    <div><strong th:text="${puesto.metricas.descargas}">0</strong><small>descargas</small></div>
+                    <div><strong th:text="${puesto.metricas.guardados}">0</strong><small>guardados</small></div>
+                </div>
+            </section>
+
+            <!-- Podio -->
+            <section class="admin-card mb-4" th:unless="${#lists.isEmpty(podio)}">
+                <div class="admin-card-header">
+                    <h2><i class="bi bi-trophy-fill text-warning"></i> Podio</h2>
+                    <small class="text-muted" th:text="${periodo.esHistorico()} ? 'Histórico' : |Últimos ${periodo.dias} días|">Periodo</small>
+                </div>
+                <div class="podio">
+                    <div th:each="fila : ${podio}" class="podio-lugar" th:classappend="${'podio-' + fila.puesto} + (${fila.escritor.id == usuarioActual.id} ? ' es-yo' : '')">
+                        <span class="avatar avatar-lg" th:text="${fila.escritor.iniciales}">AB</span>
+                        <strong class="podio-nombre" th:text="${fila.escritor.id == usuarioActual.id} ? 'Tú' : ${fila.escritor.nombre}">Nombre</strong>
+                        <small class="text-muted" th:text="|${fila.puntaje} pts · ${fila.librosPublicados} libro(s)|">0 pts</small>
+                        <div class="podio-base">
+                            <i class="bi" th:classappend="${fila.puesto == 1} ? 'bi-trophy-fill' : 'bi-award-fill'"></i>
+                            <span th:text="|#${fila.puesto}|">#1</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <div class="row g-4">
+                <!-- Tabla completa -->
+                <div class="col-xl-7">
+                    <section class="admin-card h-100">
+                        <div class="admin-card-header">
+                            <h2><i class="bi bi-list-ol text-primary"></i> Clasificación completa</h2>
+                            <small class="text-muted" th:text="|${#lists.size(ranking)} escritores activos|">0 escritores</small>
+                        </div>
+                        <div th:if="${#lists.isEmpty(ranking)}" class="empty-state">
+                            <i class="bi bi-people"></i>
+                            Aún no hay escritores activos.
+                        </div>
+                        <div th:unless="${#lists.isEmpty(ranking)}" class="table-responsive">
+                            <table class="table admin-table align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>Puesto</th>
+                                        <th>Escritor</th>
+                                        <th class="text-end">Libros</th>
+                                        <th class="text-end">Visitas</th>
+                                        <th class="text-end">Descargas</th>
+                                        <th class="text-end">Puntaje</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="fila : ${ranking}" th:classappend="${fila.escritor.id == usuarioActual.id} ? 'fila-yo'">
+                                        <td><span class="medalla" th:classappend="${fila.enPodio} ? ${'medalla-' + fila.puesto}" th:text="${fila.puesto}">1</span></td>
+                                        <td>
+                                            <div class="cell-main">
+                                                <span class="avatar avatar-sm" th:text="${fila.escritor.iniciales}">AB</span>
+                                                <span>
+                                                    <strong th:text="${fila.escritor.nombre}">Nombre</strong>
+                                                    <small th:if="${fila.escritor.id == usuarioActual.id}" class="text-primary fw-semibold">Tú</small>
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td class="text-end" th:text="${fila.librosPublicados}">0</td>
+                                        <td class="text-end" th:text="${fila.metricas.vistas}">0</td>
+                                        <td class="text-end" th:text="${fila.metricas.descargas}">0</td>
+                                        <td class="text-end fw-bold" th:text="${fila.puntaje}">0</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Libros más populares de la plataforma -->
+                <div class="col-xl-5">
+                    <section class="admin-card h-100">
+                        <div class="admin-card-header">
+                            <h2><i class="bi bi-fire text-primary"></i> Libros más populares</h2>
+                            <small class="text-muted">Toda la plataforma</small>
+                        </div>
+                        <div th:if="${#lists.isEmpty(topLibros)}" class="empty-state">
+                            <i class="bi bi-bar-chart"></i>
+                            Aún no hay lecturas en este periodo.
+                        </div>
+                        <ol th:unless="${#lists.isEmpty(topLibros)}" class="top-libros">
+                            <li th:each="fila, i : ${topLibros}"
+                                th:classappend="${fila.libro.escritor != null and fila.libro.escritor.id == usuarioActual.id} ? 'es-yo'">
+                                <span class="top-posicion" th:text="${i.count}">1</span>
+                                <span class="cover-chip" th:classappend="${fila.libro.portada}"><i class="bi bi-book"></i></span>
+                                <span class="top-info">
+                                    <strong th:text="${fila.libro.titulo}">Título</strong>
+                                    <small class="text-muted" th:text="${fila.libro.escritor?.nombre ?: 'Biblioteca'}">Escritor</small>
+                                    <span th:replace="~{fragments/graficos :: metricasInline(${fila.metricas})}"></span>
+                                </span>
+                                <span class="ranking-puntos" th:text="|${fila.metricas.puntaje} pts|">0 pts</span>
+                            </li>
+                        </ol>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<th:block th:replace="~{fragments/escritor :: scripts(false)}"></th:block>
+</body>
+</html>

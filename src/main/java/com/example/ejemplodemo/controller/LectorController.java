@@ -1,5 +1,6 @@
 package com.example.ejemplodemo.controller;
 
+import com.example.ejemplodemo.Service.EstadisticasService;
 import com.example.ejemplodemo.Service.LectorService;
 import com.example.ejemplodemo.Service.LibroService;
 import com.example.ejemplodemo.model.Libro;
@@ -19,10 +20,13 @@ public class LectorController {
 
     private final LectorService lectorService;
     private final LibroService libroService;
+    private final EstadisticasService estadisticasService;
 
-    public LectorController(LectorService lectorService, LibroService libroService) {
+    public LectorController(LectorService lectorService, LibroService libroService,
+                            EstadisticasService estadisticasService) {
         this.lectorService = lectorService;
         this.libroService = libroService;
+        this.estadisticasService = estadisticasService;
     }
 
     @GetMapping
@@ -57,8 +61,24 @@ public class LectorController {
             redirect.addFlashAttribute("error", "«" + libro.getTitulo() + "» es un libro Premium. Mejora tu plan para leerlo.");
             return "redirect:/suscripcion";
         }
+        // Cada apertura del visor suma una visita al libro (sin repetir si el lector recarga en poco tiempo)
+        estadisticasService.registrarVista(libro, lector);
         model.addAttribute("libro", libro);
+        model.addAttribute("puedeDescargar", lectorService.puedeDescargar(lector));
         return "leer";
+    }
+
+    // Descarga offline: beneficio exclusivo del plan Premium (ver planes de suscripción)
+    @GetMapping("/libros/{id}/descargar")
+    public Object descargar(@ModelAttribute(name = "usuarioActual", binding = false) Usuario lector,
+                            @PathVariable Long id, RedirectAttributes redirect) {
+        Libro libro = lectorService.libroPublicado(id);
+        if (!lectorService.puedeDescargar(lector)) {
+            redirect.addFlashAttribute("error", "Las descargas offline son exclusivas del plan Premium.");
+            return "redirect:/suscripcion";
+        }
+        estadisticasService.registrarDescarga(libro, lector);
+        return ArchivoPdf.adjunto(libroService.archivoDe(libro), libro.getId(), libro.getTitulo());
     }
 
     @GetMapping("/libros/{id}/archivo")

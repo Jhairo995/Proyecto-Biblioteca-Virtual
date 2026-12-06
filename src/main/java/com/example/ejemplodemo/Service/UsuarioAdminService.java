@@ -1,7 +1,9 @@
 package com.example.ejemplodemo.Service;
 
+import com.example.ejemplodemo.Repository.EventoLibroRepository;
 import com.example.ejemplodemo.Repository.LecturaRepository;
 import com.example.ejemplodemo.Repository.LibroRepository;
+import com.example.ejemplodemo.Repository.MetaEscritorRepository;
 import com.example.ejemplodemo.Repository.UsuarioRepository;
 import com.example.ejemplodemo.dto.UsuarioForm;
 import com.example.ejemplodemo.model.Libro;
@@ -31,19 +33,25 @@ public class UsuarioAdminService {
     private final RolService rolService;
     private final PasswordEncoder passwordEncoder;
     private final SesionesUsuario sesionesUsuario;
+    private final EventoLibroRepository eventoRepository;
+    private final MetaEscritorRepository metaRepository;
 
     public UsuarioAdminService(UsuarioRepository usuarioRepository,
                                LibroRepository libroRepository,
                                LecturaRepository lecturaRepository,
                                RolService rolService,
                                PasswordEncoder passwordEncoder,
-                               SesionesUsuario sesionesUsuario) {
+                               SesionesUsuario sesionesUsuario,
+                               EventoLibroRepository eventoRepository,
+                               MetaEscritorRepository metaRepository) {
         this.usuarioRepository = usuarioRepository;
         this.libroRepository = libroRepository;
         this.lecturaRepository = lecturaRepository;
         this.rolService = rolService;
         this.passwordEncoder = passwordEncoder;
         this.sesionesUsuario = sesionesUsuario;
+        this.eventoRepository = eventoRepository;
+        this.metaRepository = metaRepository;
     }
 
     public Page<Usuario> buscar(String texto, Long rolId, Boolean activo, Pageable pageable) {
@@ -146,6 +154,9 @@ public class UsuarioAdminService {
                     + " libro(s). Reasigna sus libros o desactiva la cuenta.");
         }
         lecturaRepository.deleteByLector(usuario);
+        // Sus visitas y descargas se conservan como anónimas para no alterar las métricas de los libros
+        eventoRepository.desvincularUsuario(usuario);
+        metaRepository.eliminarDeEscritor(usuario);
         usuarioRepository.delete(usuario);
         sesionesUsuario.cerrar(usuario.getCorreo());
         return usuario;

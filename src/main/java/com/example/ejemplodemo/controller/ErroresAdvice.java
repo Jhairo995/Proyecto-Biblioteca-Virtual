@@ -15,6 +15,6 @@ public class ErroresAdvice {
     public String archivoDemasiadoGrande(HttpServletRequest request, RedirectAttributes redirect) {
         redirect.addFlashAttribute("error", "El archivo supera el tamaño máximo permitido (20 MB).");
         String ruta = request.getRequestURI().substring(request.getContextPath().length());
-        return ruta.startsWith("/admin") ? "redirect:/admin/libros" : "redirect:/escritor";
+        return ruta.startsWith("/admin") ? "redirect:/admin/libros" : "redirect:/escritor/publicar";
     }
 }

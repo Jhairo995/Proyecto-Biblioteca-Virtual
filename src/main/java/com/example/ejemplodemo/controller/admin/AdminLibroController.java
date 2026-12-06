@@ -1,6 +1,7 @@
 package com.example.ejemplodemo.controller.admin;
 
 import com.example.ejemplodemo.Service.CategoriaService;
+import com.example.ejemplodemo.Service.EstadisticasService;
 import com.example.ejemplodemo.Service.LibroAdminService;
 import com.example.ejemplodemo.Service.LibroService;
 import com.example.ejemplodemo.Service.ReglaNegocioException;
@@ -37,13 +38,16 @@ public class AdminLibroController {
     private final LibroAdminService libroAdminService;
     private final LibroService libroService;
     private final CategoriaService categoriaService;
+    private final EstadisticasService estadisticasService;
 
     public AdminLibroController(LibroAdminService libroAdminService,
                                 LibroService libroService,
-                                CategoriaService categoriaService) {
+                                CategoriaService categoriaService,
+                                EstadisticasService estadisticasService) {
         this.libroAdminService = libroAdminService;
         this.libroService = libroService;
         this.categoriaService = categoriaService;
+        this.estadisticasService = estadisticasService;
     }
 
     @GetMapping
@@ -62,6 +66,8 @@ public class AdminLibroController {
         model.addAttribute("categoriaFiltro", categoria);
         model.addAttribute("estados", EstadoLibro.values());
         model.addAttribute("categorias", categoriaService.listar());
+        // Visitas y descargas acumuladas de cada libro (historial completo)
+        model.addAttribute("metricas", estadisticasService.metricasHistoricas(null));
         return "admin/libros/lista";
     }
 

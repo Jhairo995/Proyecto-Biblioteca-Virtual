@@ -12,6 +12,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 
 @Repository
@@ -30,6 +31,18 @@ public interface LibroRepository extends JpaRepository<Libro, Long> {
 
     @Query("select l.categoria.id as id, count(l) as total from Libro l group by l.categoria.id")
     List<ConteoPorId> contarPorCategoria();
+
+    long countByEscritorAndEstado(Usuario escritor, EstadoLibro estado);
+
+    long countByEscritor_CorreoAndEstado(String correo, EstadoLibro estado);
+
+    // Libros de un estado por escritor (ranking de escritores)
+    @Query("select l.escritor.id as id, count(l) as total from Libro l where l.estado = :estado and l.escritor is not null group by l.escritor.id")
+    List<ConteoPorId> contarPorEscritor(@Param("estado") EstadoLibro estado);
+
+    // Carga de una vez los libros que aparecen en las estadísticas, con su categoría y escritor
+    @EntityGraph(attributePaths = {"categoria", "escritor"})
+    List<Libro> findByIdIn(Collection<Long> ids);
 
     // Búsqueda del panel: cada filtro se ignora cuando llega nulo
     @EntityGraph(attributePaths = {"categoria", "escritor"})

@@ -56,6 +56,68 @@
                 </div>
             </div>
 
+            <!-- Actividad de lectura de los últimos 30 días -->
+            <div class="row g-4 mb-4">
+                <div class="col-xl-5">
+                    <section class="admin-card h-100">
+                        <div class="admin-card-header">
+                            <h2><i class="bi bi-activity text-primary"></i> Lectura · 30 días</h2>
+                            <a th:href="@{/admin/estadisticas}" class="btn btn-sm btn-light">Estadísticas</a>
+                        </div>
+                        <div class="resumen-actividad">
+                            <div>
+                                <span class="kpi-icon serie-vistas"><i class="bi bi-eye-fill"></i></span>
+                                <strong th:text="${resumen.actual.vistas}">0</strong>
+                                <small>Visitas</small>
+                                <span th:replace="~{fragments/escritor :: tendencia(${resumen.vistas})}"></span>
+                            </div>
+                            <div>
+                                <span class="kpi-icon serie-descargas"><i class="bi bi-download"></i></span>
+                                <strong th:text="${resumen.actual.descargas}">0</strong>
+                                <small>Descargas</small>
+                                <span th:replace="~{fragments/escritor :: tendencia(${resumen.descargas})}"></span>
+                            </div>
+                            <div>
+                                <span class="kpi-icon serie-guardados"><i class="bi bi-bookmark-heart-fill"></i></span>
+                                <strong th:text="${resumen.actual.guardados}">0</strong>
+                                <small>Guardados</small>
+                                <span th:replace="~{fragments/escritor :: tendencia(${resumen.guardados})}"></span>
+                            </div>
+                            <div>
+                                <span class="kpi-icon"><i class="bi bi-people-fill"></i></span>
+                                <strong th:text="${resumen.actual.lectores}">0</strong>
+                                <small>Lectores únicos</small>
+                                <span th:replace="~{fragments/escritor :: tendencia(${resumen.lectores})}"></span>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+                <div class="col-xl-7">
+                    <section class="admin-card h-100">
+                        <div class="admin-card-header">
+                            <h2><i class="bi bi-fire text-primary"></i> Libros más populares del mes</h2>
+                            <a th:href="@{/admin/estadisticas}" class="btn btn-sm btn-light">Ver ranking</a>
+                        </div>
+                        <div th:if="${#lists.isEmpty(topLibros)}" class="empty-state">
+                            <i class="bi bi-bar-chart"></i>
+                            Aún no hay lecturas en los últimos 30 días.
+                        </div>
+                        <ol th:unless="${#lists.isEmpty(topLibros)}" class="top-libros">
+                            <li th:each="fila, i : ${topLibros}">
+                                <span class="medalla" th:classappend="${i.count <= 3} ? ${'medalla-' + i.count}" th:text="${i.count}">1</span>
+                                <span class="cover-chip" th:classappend="${fila.libro.portada}"><i class="bi bi-book"></i></span>
+                                <span class="top-info">
+                                    <strong th:text="${fila.libro.titulo}">Título</strong>
+                                    <small class="text-muted" th:text="${fila.libro.escritor?.nombre ?: 'Biblioteca'}">Escritor</small>
+                                </span>
+                                <span th:replace="~{fragments/graficos :: metricasInline(${fila.metricas})}"></span>
+                                <span class="ranking-puntos" th:text="|${fila.metricas.puntaje} pts|">0 pts</span>
+                            </li>
+                        </ol>
+                    </section>
+                </div>
+            </div>
+
             <div class="row g-4 mb-4">
                 <!-- Cola de aprobación -->
                 <div class="col-xl-8">

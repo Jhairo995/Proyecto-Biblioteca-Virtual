@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin :: head('Estadísticas')}"></head>
+
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{fragments/admin :: sidebar('estadisticas')}"></aside>
+
+    <main class="admin-main">
+        <header th:replace="~{fragments/admin :: topbar('Estadísticas', 'Qué libros se leen más, quiénes son los escritores más populares y cómo crece la actividad.')}"></header>
+
+        <div class="admin-content">
+            <div th:replace="~{fragments/admin :: alertas}"></div>
+
+            <div class="admin-page-head">
+                <p class="mb-0 text-muted" th:text="${periodo.esHistorico()} ? 'Mostrando todo el historial de la plataforma.' : |Comparado con los ${periodo.dias} días anteriores.|">Periodo</p>
+                <nav th:replace="~{fragments/escritor :: filtroPeriodo('/admin/estadisticas')}"></nav>
+            </div>
+
+            <div th:replace="~{fragments/graficos :: kpis(${resumen})}"></div>
+
+            <div class="row g-4 mb-4">
+                <div class="col-xl-8">
+                    <section class="admin-card h-100">
+                        <div class="admin-card-header">
+                            <h2><i class="bi bi-activity text-primary"></i> Actividad diaria de la plataforma</h2>
+                            <small class="text-muted" th:text="${periodo.esHistorico()} ? 'Últimos 90 días' : |Últimos ${periodo.dias} días|">Últimos días</small>
+                        </div>
+                        <div class="p-4">
+                            <div th:replace="~{fragments/graficos :: actividad(${serie}, 'Actividad diaria de toda la plataforma en el periodo elegido')}"></div>
+                        </div>
+                    </section>
+                </div>
+                <div class="col-xl-4">
+                    <section class="admin-card h-100">
+                        <div class="admin-card-header">
+                            <h2><i class="bi bi-calendar-week text-primary"></i> Visitas por día de la semana</h2>
+                        </div>
+                        <div class="p-4">
+                            <div th:replace="~{fragments/graficos :: semana(${serie})}"></div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- Libros más populares -->
+            <section class="admin-card mb-4">
+                <div class="admin-card-header">
+                    <h2><i class="bi bi-fire text-primary"></i> Libros más populares</h2>
+                    <small class="text-muted" th:text="|Top 10 de ${librosConActividad} libro(s) con actividad|">Top 10</small>
+                </div>
+                <div th:if="${#lists.isEmpty(topLibros)}" class="empty-state">
+                    <i class="bi bi-bar-chart"></i>
+                    Aún no hay visitas, descargas ni guardados en este periodo.
+                </div>
+                <div th:unless="${#lists.isEmpty(topLibros)}" class="table-responsive">
+                    <table class="table admin-table align-middle">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Libro</th>
+                                <th>Escritor</th>
+                                <th class="text-end">Visitas</th>
+                                <th class="text-end">Descargas</th>
+                                <th class="text-end">Guardados</th>
+                                <th class="text-end">Lectores</th>
+                                <th style="min-width: 10rem">Puntaje</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="fila, i : ${topLibros}" th:with="m=${fila.metricas}">
+                                <td><span class="medalla" th:classappend="${i.count <= 3} ? ${'medalla-' + i.count}" th:text="${i.count}">1</span></td>
+                                <td>
+                                    <div class="cell-main">
+                                        <span class="cover-chip" th:classappend="${fila.libro.portada}"><i class="bi bi-book"></i></span>
+                                        <span>
+                                            <strong th:text="${fila.libro.titulo}">Título</strong>
+                                            <small th:text="${(fila.libro.categoria?.nombre ?: 'Sin categoría') + (fila.libro.nivelAcceso.name() == 'PREMIUM' ? ' · Premium' : ' · Gratuito')}">Categoría</small>
+                                        </span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <a th:if="${fila.libro.escritor != null}" th:href="@{/admin/usuarios/{id}(id=${fila.libro.escritor.id})}"
+                                       class="text-decoration-none" th:text="${fila.libro.escritor.nombre}">Escritor</a>
+                                    <span th:if="${fila.libro.escritor == null}" class="text-muted small">Biblioteca</span>
+                                </td>
+                                <td class="text-end fw-semibold" th:text="${m.vistas}">0</td>
+                                <td class="text-end" th:text="${m.descargas}">0</td>
+                                <td class="text-end" th:text="${m.guardados}">0</td>
+                                <td class="text-end" th:text="${m.lectores}">0</td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="meter-track flex-grow-1 mt-0" role="progressbar"
+                                             th:with="ancho=${maxPuntaje == 0 ? 0 : m.puntaje() * 100 / maxPuntaje}"
+                                             th:aria-valuenow="${ancho}" aria-valuemin="0" aria-valuemax="100" th:aria-label="|Puntaje de ${fila.libro.titulo}|">
+                                            <div class="meter-fill" th:style="|width: ${ancho}%|"></div>
+                                        </div>
+                                        <span class="small fw-semibold text-nowrap" th:text="${m.puntaje()}">0</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <div class="row g-4">
+                <!-- Ranking de escritores -->
+                <div class="col-xl-5">
+                    <section class="admin-card h-100">
+                        <div class="admin-card-header">
+                            <h2><i class="bi bi-trophy text-primary"></i> Top de escritores</h2>
+                            <small class="text-muted" th:text="|${totalEscritores} escritores activos|">0</small>
+                        </div>
+                        <div th:if="${#lists.isEmpty(ranking)}" class="empty-state">
+                            <i class="bi bi-people"></i>
+                            Aún no hay escritores activos.
+                        </div>
+                        <ol th:unless="${#lists.isEmpty(ranking)}" class="ranking-mini">
+                            <li th:each="fila : ${ranking}">
+                                <span class="medalla" th:classappend="${fila.enPodio} ? ${'medalla-' + fila.puesto}" th:text="${fila.puesto}">1</span>
+                                <span class="avatar avatar-sm" th:text="${fila.escritor.iniciales}">AB</span>
+                                <a class="ranking-nombre text-decoration-none text-reset" th:href="@{/admin/usuarios/{id}(id=${fila.escritor.id})}">
+                                    <strong th:text="${fila.escritor.nombre}">Nombre</strong>
+                                    <small th:text="|${fila.librosPublicados} libro(s) · ${fila.metricas.vistas} visitas · ${fila.metricas.descargas} descargas|">detalle</small>
+                                </a>
+                                <span class="ranking-puntos" th:text="|${fila.puntaje} pts|">0 pts</span>
+                            </li>
+                        </ol>
+                    </section>
+                </div>
+                <div class="col-xl-7">
+                    <div class="row g-4">
+                        <div class="col-12">
+                            <section class="admin-card">
+                                <div class="admin-card-header">
+                                    <h2><i class="bi bi-tags text-primary"></i> Rendimiento por categoría</h2>
+                                </div>
+                                <div class="p-4">
+                                    <div th:replace="~{fragments/graficos :: grupos(${categorias})}"></div>
+                                </div>
+                            </section>
+                        </div>
+                        <div class="col-12">
+                            <section class="admin-card">
+                                <div class="admin-card-header">
+                                    <h2><i class="bi bi-stars text-primary"></i> Gratuitos frente a Premium</h2>
+                                </div>
+                                <div class="p-4">
+                                    <div th:replace="~{fragments/graficos :: grupos(${accesos})}"></div>
+                                </div>
+                            </section>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <p class="small text-muted mt-4 mb-0">
+                <i class="bi bi-info-circle"></i>
+                Puntaje de popularidad = visitas + 3 × guardados + 5 × descargas. Una visita se cuenta cuando un lector abre el libro
+                (sin repetir si lo vuelve a abrir en menos de 30 minutos); las descargas son exclusivas de las cuentas Premium.
+            </p>
+        </div>
+    </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script th:src="@{/js/graficos.js}"></script>
+<th:block th:replace="~{fragments/admin :: scripts}"></th:block>
+</body>
+</html>

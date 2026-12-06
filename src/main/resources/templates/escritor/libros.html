@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/escritor :: head('Mis libros')}"></head>
+
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{fragments/escritor :: sidebar('libros')}"></aside>
+
+    <main class="admin-main">
+        <header th:replace="~{fragments/escritor :: topbar('Mis libros', 'Sigue el estado de revisión y el rendimiento de cada libro que enviaste.')}"></header>
+
+        <div class="admin-content">
+            <div th:replace="~{fragments/admin :: alertas}"></div>
+
+            <div class="admin-page-head">
+                <nav class="periodo-filtro" aria-label="Filtrar por estado">
+                    <a th:href="@{/escritor/libros}" th:classappend="${estadoFiltro == null} ? 'active'">
+                        Todos <span class="contador" th:text="${totalLibros}">0</span>
+                    </a>
+                    <a th:href="@{/escritor/libros(estado='APROBADO')}" th:classappend="${estadoFiltro?.name() == 'APROBADO'} ? 'active'">
+                        Publicados <span class="contador" th:text="${conteos['APROBADO'] ?: 0}">0</span>
+                    </a>
+                    <a th:href="@{/escritor/libros(estado='PENDIENTE')}" th:classappend="${estadoFiltro?.name() == 'PENDIENTE'} ? 'active'">
+                        En revisión <span class="contador" th:text="${conteos['PENDIENTE'] ?: 0}">0</span>
+                    </a>
+                    <a th:href="@{/escritor/libros(estado='RECHAZADO')}" th:classappend="${estadoFiltro?.name() == 'RECHAZADO'} ? 'active'">
+                        Rechazados <span class="contador" th:text="${conteos['RECHAZADO'] ?: 0}">0</span>
+                    </a>
+                </nav>
+                <a th:href="@{/escritor/publicar}" class="btn btn-primary"><i class="bi bi-cloud-arrow-up"></i> Publicar libro</a>
+            </div>
+
+            <section class="admin-card">
+                <div th:if="${#lists.isEmpty(libros)}" class="empty-state">
+                    <i class="bi bi-journal-x"></i>
+                    <span th:text="${totalLibros == 0} ? 'Aún no has publicado libros. ¡Sube el primero!' : 'No tienes libros en este estado.'">Sin libros</span>
+                    <div class="mt-3" th:if="${totalLibros == 0}">
+                        <a th:href="@{/escritor/publicar}" class="btn btn-sm btn-primary"><i class="bi bi-cloud-arrow-up"></i> Publicar mi primer libro</a>
+                    </div>
+                </div>
+
+                <div th:unless="${#lists.isEmpty(libros)}" class="table-responsive">
+                    <table class="table admin-table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Libro</th>
+                                <th>Acceso</th>
+                                <th>Estado</th>
+                                <th class="text-end"><i class="bi bi-eye serie-texto-vistas"></i> Visitas</th>
+                                <th class="text-end"><i class="bi bi-download serie-texto-descargas"></i> Descargas</th>
+                                <th class="text-end"><i class="bi bi-bookmark-heart serie-texto-guardados"></i> Guardados</th>
+                                <th class="text-end">Lectores</th>
+                                <th class="text-end">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="libro : ${libros}" th:with="m=${metricas[libro.id]}">
+                                <td>
+                                    <div class="cell-main">
+                                        <span class="cover-chip" th:classappend="${libro.portada}">
+                                            <i class="bi" th:classappend="${libro.categoria?.icono ?: 'bi-book'}"></i>
+                                        </span>
+                                        <span>
+                                            <strong th:text="${libro.titulo}">Título</strong>
+                                            <small th:text="${(libro.categoria?.nombre ?: 'Sin categoría') + ' · ' + #temporals.format(libro.fechaRegistro, 'dd/MM/yyyy')}">Categoría</small>
+                                        </span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span th:if="${libro.nivelAcceso.name() == 'PREMIUM'}" class="badge rounded-pill text-bg-warning"><i class="bi bi-stars"></i> Premium</span>
+                                    <span th:unless="${libro.nivelAcceso.name() == 'PREMIUM'}" class="badge badge-soft">Gratuito</span>
+                                </td>
+                                <td><span th:replace="~{fragments/escritor :: estado(${libro})}"></span></td>
+                                <td class="text-end fw-semibold" th:text="${m != null ? m.vistas : 0}">0</td>
+                                <td class="text-end" th:text="${m != null ? m.descargas : 0}">0</td>
+                                <td class="text-end" th:text="${m != null ? m.guardados : 0}">0</td>
+                                <td class="text-end" th:text="${m != null ? m.lectores : 0}">0</td>
+                                <td class="text-end">
+                                    <a th:href="@{/escritor/libros/{id}/archivo(id=${libro.id})}" target="_blank" rel="noopener"
+                                       class="btn btn-icon btn-outline-primary" title="Ver PDF" aria-label="Ver PDF">
+                                        <i class="bi bi-file-earmark-pdf"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <p class="small text-muted mt-3 mb-0">
+                <i class="bi bi-info-circle"></i>
+                Las cifras son acumuladas desde que publicaste cada libro. Una visita se cuenta cuando un lector abre el libro;
+                si vuelve a abrirlo en menos de 30 minutos no suma otra.
+            </p>
+        </div>
+    </main>
+</div>
+
+<th:block th:replace="~{fragments/escritor :: scripts(false)}"></th:block>
+</body>
+</html>

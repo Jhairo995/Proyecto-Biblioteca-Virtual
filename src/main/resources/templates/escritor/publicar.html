@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/escritor :: head('Publicar libro')}"></head>
+
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{fragments/escritor :: sidebar('publicar')}"></aside>
+
+    <main class="admin-main">
+        <header th:replace="~{fragments/escritor :: topbar('Publicar libro', 'Cada envío pasa por la revisión de un administrador antes de aparecer en el catálogo.')}"></header>
+
+        <div class="admin-content">
+            <div th:replace="~{fragments/admin :: alertas}"></div>
+
+            <!-- Pasos del proceso -->
+            <ol class="pasos mb-4">
+                <li class="activo"><span><i class="bi bi-cloud-arrow-up"></i></span> Envías tu libro</li>
+                <li><span><i class="bi bi-shield-check"></i></span> Un administrador lo revisa</li>
+                <li><span><i class="bi bi-rocket-takeoff"></i></span> Se publica y empieza a sumar visitas</li>
+            </ol>
+
+            <div class="row g-4">
+                <div class="col-xl-8">
+                    <form class="admin-card p-4 needs-validation" th:action="@{/escritor/libros}" method="post"
+                          enctype="multipart/form-data" novalidate>
+                        <h2 class="form-section-title"><i class="bi bi-journal-text"></i> Datos del libro</h2>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="titulo"><span class="campo-requerido">Título</span>
+                                <span class="char-counter" id="contadorTitulo">0/200</span>
+                            </label>
+                            <input type="text" class="form-control" id="titulo" name="titulo" maxlength="200" required
+                                   th:value="${valores?.titulo}" placeholder="Ej: Clean Code en la práctica" data-contador="contadorTitulo">
+                            <div class="invalid-feedback">Escribe el título del libro.</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="descripcion">Descripción
+                                <span class="char-counter" id="contadorDescripcion">0/1000</span>
+                            </label>
+                            <textarea class="form-control" id="descripcion" name="descripcion" rows="4" maxlength="1000"
+                                      th:text="${valores?.descripcion}" data-contador="contadorDescripcion"
+                                      placeholder="¿De qué trata tu libro? ¿A quién va dirigido?"></textarea>
+                            <div class="form-text">Una buena descripción ayuda a que más lectores lo abran.</div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-sm-6">
+                                <label class="form-label campo-requerido" for="categoria">Categoría</label>
+                                <select class="form-select" id="categoria" name="categoria" required>
+                                    <option value="">Selecciona una categoría</option>
+                                    <option th:each="c : ${categorias}" th:value="${c.id}" th:text="${c.nombre}"
+                                            th:attr="data-clase=${c.color.clase},data-icono=${c.icono}"
+                                            th:selected="${valores != null and valores.categoriaId == c.id}">Categoría</option>
+                                </select>
+                                <div class="invalid-feedback">Elige la categoría del libro.</div>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label" for="idioma">Idioma</label>
+                                <input type="text" class="form-control" id="idioma" name="idioma" maxlength="50"
+                                       th:value="${valores != null ? valores.idioma : 'Español'}" pattern="[\p{L} ]+" title="Solo letras y espacios">
+                                <div class="invalid-feedback">El idioma solo admite letras y espacios.</div>
+                            </div>
+                        </div>
+
+                        <h2 class="form-section-title mt-4"><i class="bi bi-unlock"></i> ¿Quién podrá leerlo?</h2>
+                        <div class="row g-3 mb-3">
+                            <div class="col-sm-6">
+                                <input type="radio" class="btn-check" name="nivelAcceso" id="accesoGratuito" value="GRATUITO"
+                                       th:checked="${valores == null or valores.nivelAcceso?.name() != 'PREMIUM'}">
+                                <label class="option-card" for="accesoGratuito">
+                                    <i class="bi bi-people"></i>
+                                    <span><strong class="d-block">Gratuito</strong><small class="text-muted">Todos los lectores. Más visitas.</small></span>
+                                </label>
+                            </div>
+                            <div class="col-sm-6">
+                                <input type="radio" class="btn-check" name="nivelAcceso" id="accesoPremium" value="PREMIUM"
+                                       th:checked="${valores != null and valores.nivelAcceso?.name() == 'PREMIUM'}">
+                                <label class="option-card" for="accesoPremium">
+                                    <i class="bi bi-stars"></i>
+                                    <span><strong class="d-block">Premium</strong><small class="text-muted">Solo lectores con suscripción.</small></span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <h2 class="form-section-title mt-4"><i class="bi bi-file-earmark-pdf"></i> Archivo</h2>
+                        <div class="mb-4">
+                            <label class="form-label campo-requerido" for="archivo">Libro en PDF (máx. 20 MB)</label>
+                            <input type="file" class="form-control" id="archivo" name="archivo" accept="application/pdf,.pdf" required data-pdf>
+                            <div class="invalid-feedback">Selecciona el archivo PDF del libro.</div>
+                            <div class="form-text" th:if="${valores != null}">Por seguridad vuelve a seleccionar el PDF.</div>
+                        </div>
+
+                        <div class="d-flex flex-wrap justify-content-end gap-2">
+                            <a th:href="@{/escritor/libros}" class="btn btn-light">Cancelar</a>
+                            <button type="submit" class="btn btn-primary"><i class="bi bi-send"></i> Enviar a revisión</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="col-xl-4">
+                    <div class="preview-card d-grid gap-4">
+                        <!-- Vista previa: escritor.js la actualiza mientras se escribe -->
+                        <section class="admin-card overflow-hidden" id="vistaPreviaLibro">
+                            <div class="book-cover cover-cyan" data-preview-portada>
+                                <span data-preview-titulo>Tu título aquí</span>
+                            </div>
+                            <div class="p-3">
+                                <div class="d-flex flex-wrap gap-2 mb-2">
+                                    <span class="badge badge-soft" data-preview-categoria>Categoría</span>
+                                    <span class="badge rounded-pill text-bg-warning d-none" data-preview-premium><i class="bi bi-stars"></i> Premium</span>
+                                </div>
+                                <p class="small text-muted mb-1" data-preview-descripcion>La descripción aparecerá aquí.</p>
+                                <small class="text-muted"><i class="bi bi-pen"></i> <span th:text="${usuarioActual.nombre}">Escritor</span></small>
+                            </div>
+                        </section>
+
+                        <section class="admin-card p-4">
+                            <h2 class="form-section-title"><i class="bi bi-lightbulb"></i> Antes de enviar</h2>
+                            <ul class="lista-check">
+                                <li>El título y la descripción explican bien el contenido.</li>
+                                <li>El PDF se ve completo y es legible.</li>
+                                <li>Elegiste la categoría correcta: así aparece en los filtros del catálogo.</li>
+                                <li>Tienes los derechos para publicar el contenido.</li>
+                            </ul>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<th:block th:replace="~{fragments/escritor :: scripts(false)}"></th:block>
+</body>
+</html>

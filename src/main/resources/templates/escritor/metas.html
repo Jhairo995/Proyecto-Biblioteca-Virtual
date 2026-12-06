@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/escritor :: head('Metas y logros')}"></head>
+
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{fragments/escritor :: sidebar('metas')}"></aside>
+
+    <main class="admin-main">
+        <header th:replace="~{fragments/escritor :: topbar('Metas y logros', 'Proponte objetivos y desbloquea insignias a medida que crecen tus lectores.')}"></header>
+
+        <div class="admin-content">
+            <div th:replace="~{fragments/admin :: alertas}"></div>
+
+            <!-- Valores actuales -->
+            <div class="valores-actuales mb-4">
+                <div th:each="t : ${tipos}" class="admin-card valor-actual">
+                    <i class="bi" th:classappend="${t.icono}"></i>
+                    <div>
+                        <strong th:text="${valores.get(t)}">0</strong>
+                        <small th:text="${t.etiqueta}">Visitas</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4 mb-4">
+                <!-- Nueva meta -->
+                <div class="col-xl-4">
+                    <form class="admin-card p-4 needs-validation preview-card" th:action="@{/escritor/metas}" method="post" novalidate id="formMeta">
+                        <h2 class="form-section-title"><i class="bi bi-plus-circle"></i> Nueva meta</h2>
+
+                        <div class="mb-3">
+                            <label class="form-label campo-requerido" for="tipo">¿Qué quieres medir?</label>
+                            <select class="form-select" id="tipo" name="tipo" required>
+                                <option value="">Elige un indicador</option>
+                                <option th:each="t : ${tipos}" th:value="${t.name()}" th:text="${t.etiqueta}"
+                                        th:selected="${formTipo == t.name()}"
+                                        th:attr="data-actual=${valores.get(t)},data-sugerido=${sugerencias.get(t)},data-unidad=${t.unidad}">Visitas</option>
+                            </select>
+                            <div class="invalid-feedback">Elige qué quieres medir.</div>
+                            <div class="form-text" id="ayudaTipo">Elige un indicador para ver tu valor actual.</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label campo-requerido" for="objetivo">Objetivo</label>
+                            <input type="number" class="form-control" id="objetivo" name="objetivo" min="1" max="10000000" step="1" required
+                                   th:value="${formObjetivo}" placeholder="Ej: 500">
+                            <div class="invalid-feedback">Escribe un número mayor que tu valor actual.</div>
+                            <button type="button" class="btn btn-link btn-sm px-0 d-none" id="usarSugerencia">
+                                <i class="bi bi-magic"></i> <span>Usar sugerencia</span>
+                            </button>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label" for="fechaLimite">Fecha límite <span class="text-muted fw-normal">(opcional)</span></label>
+                            <input type="date" class="form-control" id="fechaLimite" name="fechaLimite"
+                                   th:min="${hoy}" th:max="${hoy.plusYears(5)}" th:value="${formFecha}">
+                            <div class="invalid-feedback">Elige una fecha a partir de hoy.</div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100"><i class="bi bi-flag"></i> Crear meta</button>
+                        <p class="small text-muted mt-3 mb-0">
+                            Las metas se miden con el total acumulado de todos tus libros.
+                        </p>
+                    </form>
+                </div>
+
+                <!-- Mis metas -->
+                <div class="col-xl-8">
+                    <section class="admin-card h-100">
+                        <div class="admin-card-header">
+                            <h2><i class="bi bi-bullseye text-primary"></i> Mis metas</h2>
+                            <small class="text-muted" th:text="|${#lists.size(metas)} de 12|">0 de 12</small>
+                        </div>
+                        <div th:if="${#lists.isEmpty(metas)}" class="empty-state">
+                            <i class="bi bi-flag"></i>
+                            Aún no tienes metas. Crea la primera con el formulario.
+                        </div>
+                        <div th:unless="${#lists.isEmpty(metas)}" class="p-4 d-grid gap-3">
+                            <div th:each="p : ${metas}" th:replace="~{fragments/graficos :: progresoMeta(${p}, true)}"></div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- Logros -->
+            <section class="admin-card">
+                <div class="admin-card-header">
+                    <h2><i class="bi bi-award text-primary"></i> Logros</h2>
+                    <span class="badge-sistema" th:text="|${logrosDesbloqueados} de ${#lists.size(logros)} desbloqueados|">0 de 10</span>
+                </div>
+                <div class="logros p-4">
+                    <div th:each="logro : ${logros}" class="logro" th:classappend="${logro.desbloqueado} ? 'desbloqueado'">
+                        <span class="logro-icono"><i class="bi" th:classappend="${logro.desbloqueado} ? ${logro.icono} : 'bi-lock-fill'"></i></span>
+                        <strong th:text="${logro.titulo}">Logro</strong>
+                        <small class="text-muted" th:text="${logro.descripcion}">Descripción</small>
+                        <span th:if="${logro.desbloqueado}" class="logro-estado"><i class="bi bi-patch-check-fill"></i> Desbloqueado</span>
+                        <th:block th:unless="${logro.desbloqueado}">
+                            <div class="meter-track w-100" role="progressbar" th:aria-valuenow="${logro.porcentaje}" aria-valuemin="0" aria-valuemax="100"
+                                 th:aria-label="|Avance de ${logro.titulo}|">
+                                <div class="meter-fill" th:style="|width: ${logro.porcentaje}%|"></div>
+                            </div>
+                            <small class="text-muted" th:text="|${logro.actual} / ${logro.requerido}|">0 / 10</small>
+                        </th:block>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+
+<th:block th:replace="~{fragments/escritor :: scripts(false)}"></th:block>
+</body>
+</html>

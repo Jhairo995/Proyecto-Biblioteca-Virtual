@@ -21,6 +21,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -97,10 +99,29 @@ class FlujoCompletoTest {
                         .param("categoria", idCategoria("Java"))
                         .param("idioma", "Español")
                         .param("nivelAcceso", "GRATUITO"))
-                .andExpect(redirectedUrl("/escritor"));
+                .andExpect(redirectedUrl("/escritor/libros"));
         mockMvc.perform(get("/escritor").session(escritor))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(TITULO)));
+        mockMvc.perform(get("/escritor/libros").session(escritor))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(TITULO)));
+
+        // Módulos del estudio del escritor
+        for (String ruta : new String[]{"/escritor/publicar", "/escritor/estadisticas", "/escritor/estadisticas?periodo=todo",
+                "/escritor/ranking", "/escritor/metas"}) {
+            mockMvc.perform(get(ruta).session(escritor)).andExpect(status().isOk());
+        }
+        mockMvc.perform(post("/escritor/metas").session(escritor)
+                        .param("tipo", "VISITAS")
+                        .param("objetivo", "10"))
+                .andExpect(redirectedUrl("/escritor/metas"))
+                .andExpect(flash().attributeExists("exito"));
+        mockMvc.perform(post("/escritor/metas").session(escritor)
+                        .param("tipo", "VISITAS")
+                        .param("objetivo", "0"))
+                .andExpect(redirectedUrl("/escritor/metas"))
+                .andExpect(flash().attributeExists("error"));
 
         Libro libro = libroRepository.findAll().stream()
                 .filter(l -> TITULO.equals(l.getTitulo()))
@@ -140,8 +161,29 @@ class FlujoCompletoTest {
                 .andExpect(content().contentType(MediaType.APPLICATION_PDF));
         mockMvc.perform(post("/lector/lista/{id}/quitar", libro.getId()).session(lector))
                 .andExpect(redirectedUrl("/lector"));
+
+        // Descarga: bloqueada en el plan gratuito, disponible como adjunto al pasar a Premium
+        mockMvc.perform(get("/lector/libros/{id}/descargar", libro.getId()).session(lector))
+                .andExpect(redirectedUrl("/suscripcion"));
         mockMvc.perform(post("/lector/premium").session(lector))
                 .andExpect(redirectedUrl("/lector"));
+        mockMvc.perform(get("/lector/libros/{id}/descargar", libro.getId()).session(lector))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_PDF))
+                .andExpect(header().string("Content-Disposition", containsString("attachment")));
+
+        // La visita y la descarga aparecen en las estadísticas del escritor y del administrador
+        mockMvc.perform(get("/escritor/estadisticas").session(escritor))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(TITULO)));
+        mockMvc.perform(get("/escritor/ranking").session(escritor))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Escritor Uno")));
+        mockMvc.perform(get("/admin/estadisticas").session(admin))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(TITULO)));
+        mockMvc.perform(get("/admin/libros").session(admin)).andExpect(status().isOk());
+        mockMvc.perform(get("/admin").session(admin)).andExpect(status().isOk());
 
         // Cada rol solo entra a su panel
         mockMvc.perform(get("/admin").session(lector)).andExpect(status().isForbidden());

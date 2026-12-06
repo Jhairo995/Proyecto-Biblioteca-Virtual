@@ -1,12 +1,14 @@
 # Levanta la aplicación + base de datos con un solo comando (no necesita configurar nada):
 #   docker compose up --build
 # Abrir http://localhost:8081 y entrar con admin@codelibrary.com / admin123
+# Ver la base de datos con phpMyAdmin: http://localhost:8082 (entra directo, solo desde este equipo)
 #
 # Las claves son opcionales: se leen del archivo .env (copia .env.example a .env) o de variables de entorno,
 #   ADMIN_PASSWORD=MiClaveSegura DB_PASSWORD=OtraClave docker compose up --build
 #   DB_PASSWORD     clave de root de MariaDB (por defecto: biblioteca123; la BD no se publica fuera de Docker)
 #   ADMIN_PASSWORD  clave de admin@codelibrary.com (por defecto: admin123)
 #   APP_PORT        puerto del host (por defecto 8081) si 8081 ya está ocupado
+#   PMA_PORT        puerto del host para phpMyAdmin (por defecto 8082)
 # La clave de root solo se aplica al crear el volumen: si la cambias después, borra los datos con
 # "docker compose down -v" (o usa la clave anterior).
 services:
@@ -42,6 +44,22 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
     volumes:
       - uploads_data:/app/uploads
+
+  # phpMyAdmin para ver y editar la base de datos de Docker
+  phpmyadmin:
+    image: phpmyadmin:5.2
+    container_name: biblioteca-pma
+    depends_on:
+      db:
+        condition: service_healthy
+    # Solo se publica en 127.0.0.1: entra como root sin pedir clave, así que no debe verse desde la red
+    ports:
+      - "127.0.0.1:${PMA_PORT:-8082}:80"
+    environment:
+      PMA_HOST: db
+      PMA_USER: root
+      PMA_PASSWORD: ${DB_PASSWORD:-biblioteca123}
+      UPLOAD_LIMIT: 64M
 
 volumes:
   db_data:

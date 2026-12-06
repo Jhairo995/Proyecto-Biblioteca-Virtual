@@ -153,7 +153,8 @@ Este proyecto se realiza con fines académicos para el curso de **HERRAMIENTAS D
 docker compose up --build   # app + MariaDB 10.11; agrega -d para dejarlo en segundo plano
 ```
 Abrir `http://localhost:8081` y entrar con `admin@codelibrary.com` / `admin123`.
-No hace falta un `.env`: para cambiar las claves o el puerto (`APP_PORT`), copia `.env.example` a `.env` y edítalo.
+Para ver la base de datos de Docker, abre phpMyAdmin en `http://localhost:8082` (entra directo, solo desde tu equipo).
+No hace falta un `.env`: para cambiar las claves o los puertos (`APP_PORT`, `PMA_PORT`), copia `.env.example` a `.env` y edítalo.
 Detener: `docker compose down` (agrega `-v` para borrar también la BD y los PDFs).
 
 ### Ejecutar las pruebas

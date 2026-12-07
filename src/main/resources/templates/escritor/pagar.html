@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/escritor :: head('Suscribirme a Premium')}"></head>
+
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{fragments/escritor :: sidebar('suscripcion')}"></aside>
+
+    <main class="admin-main">
+        <header th:replace="~{fragments/escritor :: topbar(${usuarioActual.premium ? 'Extender mi Premium' : 'Hazte Premium'},
+                'Elige por cuántos meses y completa el pago de demostración.')}"></header>
+
+        <div class="admin-content">
+            <!-- Pasos, aviso de demostración y formulario de pago: los mismos que ve un lector, dentro del estudio -->
+            <th:block th:replace="~{fragments/lectura :: checkout}"></th:block>
+        </div>
+    </main>
+</div>
+
+<!-- Pantalla de espera mientras "el banco" responde -->
+<div th:replace="~{fragments/lectura :: procesando}"></div>
+
+<th:block th:replace="~{fragments/escritor :: scripts(false)}"></th:block>
+<script th:src="@{/js/suscripcion.js}"></script>
+</body>
+</html>

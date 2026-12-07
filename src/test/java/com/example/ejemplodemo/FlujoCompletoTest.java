@@ -121,6 +121,9 @@ class FlujoCompletoTest {
                         .param("objetivo", "0"))
                 .andExpect(redirectedUrl("/escritor/metas"))
                 .andExpect(flash().attributeExists("error"));
+        // Con una meta creada, el resumen y la pantalla de metas muestran su progreso
+        mockMvc.perform(get("/escritor/metas").session(escritor)).andExpect(status().isOk());
+        mockMvc.perform(get("/escritor").session(escritor)).andExpect(status().isOk());
 
         Libro libro = libroRepository.findAll().stream()
                 .filter(l -> TITULO.equals(l.getTitulo()))
@@ -187,8 +190,9 @@ class FlujoCompletoTest {
         mockMvc.perform(get("/suscripcion/mi-plan").session(lector))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Premium activo")));
-        // Nadie más puede ver ese comprobante
-        mockMvc.perform(get(comprobante).session(escritor)).andExpect(status().isNotFound());
+        // Nadie más puede ver ese comprobante (el escritor lo busca dentro de su estudio)
+        mockMvc.perform(get(comprobante).session(escritor)).andExpect(redirectedUrl("/escritor" + comprobante));
+        mockMvc.perform(get("/escritor" + comprobante).session(escritor)).andExpect(status().isNotFound());
         mockMvc.perform(get("/admin/suscripciones").session(admin))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("99.48")));
@@ -214,10 +218,53 @@ class FlujoCompletoTest {
         // Cada rol solo entra a su panel
         mockMvc.perform(get("/admin").session(lector)).andExpect(status().isForbidden());
         mockMvc.perform(get("/escritor").session(lector)).andExpect(status().isForbidden());
-        // El escritor también lee: entra a la biblioteca con su propio plan (gratuito o Premium)
-        mockMvc.perform(get("/lector").session(escritor)).andExpect(status().isOk());
-        mockMvc.perform(get("/suscripcion/mi-plan").session(escritor)).andExpect(status().isOk());
+        mockMvc.perform(get("/escritor/biblioteca").session(lector)).andExpect(status().isForbidden());
         mockMvc.perform(get("/suscripcion/pagar").session(admin)).andExpect(status().isForbidden());
+
+        // El escritor también lee, con su propio plan, pero dentro de su estudio: las pantallas públicas lo redirigen
+        mockMvc.perform(get("/lector").session(escritor)).andExpect(redirectedUrl("/escritor/biblioteca"));
+        mockMvc.perform(get("/lector/libros/{id}/leer", libro.getId()).session(escritor))
+                .andExpect(redirectedUrl("/escritor/biblioteca/" + libro.getId() + "/leer"));
+        mockMvc.perform(get("/suscripcion/mi-plan").session(escritor)).andExpect(redirectedUrl("/escritor/suscripcion"));
+        mockMvc.perform(get("/suscripcion/pagar").param("meses", "3").session(escritor))
+                .andExpect(redirectedUrl("/escritor/suscripcion/pagar?meses=3"));
+
+        mockMvc.perform(get("/escritor").session(escritor))
+                .andExpect(content().string(containsString("/escritor/biblioteca")))
+                .andExpect(content().string(containsString("/escritor/suscripcion")));
+        mockMvc.perform(post("/escritor/biblioteca/lista/{id}", libro.getId()).session(escritor))
+                .andExpect(redirectedUrl("/escritor/biblioteca"))
+                .andExpect(flash().attributeExists("exito"));
+        mockMvc.perform(get("/escritor/biblioteca").session(escritor))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(TITULO)))
+                .andExpect(content().string(containsString("/escritor/biblioteca/lista/" + libro.getId() + "/quitar")));
+        mockMvc.perform(get("/escritor/biblioteca/{id}/leer", libro.getId()).session(escritor))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/lector/libros/" + libro.getId() + "/archivo")));
+        mockMvc.perform(post("/escritor/biblioteca/lista/{id}/quitar", libro.getId()).session(escritor))
+                .andExpect(redirectedUrl("/escritor/biblioteca"));
+
+        // Suscripción del escritor: plan, checkout, pago y comprobante sin salir del estudio
+        mockMvc.perform(get("/escritor/suscripcion").session(escritor))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Plan gratuito")));
+        mockMvc.perform(get("/escritor/suscripcion/pagar").param("meses", "3").session(escritor))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("99.48")));
+        mockMvc.perform(pagar("/escritor/suscripcion/pagar", escritor, "4000 0000 0000 0002"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("rechazó el pago")));
+        String comprobanteEscritor = mockMvc.perform(pagar("/escritor/suscripcion/pagar", escritor, "4242 4242 4242 4242"))
+                .andExpect(redirectedUrlPattern("/escritor/suscripcion/comprobante/*"))
+                .andReturn().getResponse().getRedirectedUrl();
+        mockMvc.perform(get(comprobanteEscritor).session(escritor))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("99.48")));
+        mockMvc.perform(get("/escritor/suscripcion").session(escritor))
+                .andExpect(content().string(containsString("Premium activo")));
+        // El lector no ve el comprobante del escritor
+        mockMvc.perform(get(comprobanteEscritor.replace("/escritor", "")).session(lector)).andExpect(status().isNotFound());
 
         mockMvc.perform(post("/logout").session(lector)).andExpect(redirectedUrl("/login?logout"));
     }
@@ -247,8 +294,12 @@ class FlujoCompletoTest {
 
     // Pago de 3 meses con una tarjeta de prueba que vence dentro de 2 años
     private static MockHttpServletRequestBuilder pagar(MockHttpSession sesion, String tarjeta) {
+        return pagar("/suscripcion/pagar", sesion, tarjeta);
+    }
+
+    private static MockHttpServletRequestBuilder pagar(String ruta, MockHttpSession sesion, String tarjeta) {
         String vencimiento = YearMonth.now().plusYears(2).format(DateTimeFormatter.ofPattern("MM/yy"));
-        return post("/suscripcion/pagar").session(sesion)
+        return post(ruta).session(sesion)
                 .param("meses", "3")
                 .param("titular", "Lector Uno")
                 .param("numeroTarjeta", tarjeta)

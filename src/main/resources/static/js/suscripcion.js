@@ -1,6 +1,7 @@
 // Checkout de Premium (pago simulado): resumen en vivo según los meses, formato de la tarjeta y pantalla de "procesando".
 // La validación real (Luhn, vencimiento, CVV, precio) la hace el servidor; aquí solo se adelantan los errores.
-document.addEventListener("DOMContentLoaded", () => {
+// Se ejecuta al cargar la página y, dentro del estudio del escritor, con cada pantalla nueva (ver js/pagina.js).
+CodeLibrary.alCargar(() => {
 
     // Comprobante: botón para imprimir
     document.querySelectorAll("[data-imprimir]").forEach((boton) => boton.addEventListener("click", () => window.print()));
@@ -169,6 +170,7 @@ document.addEventListener("DOMContentLoaded", () => {
         formulario.querySelector(".btn-pagar").disabled = true;
         procesando.hidden = false;
         const espera = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 300 : 1800;
-        setTimeout(() => formulario.submit(), espera);
+        // requestSubmit (no submit) vuelve a lanzar el evento: en el estudio lo envía panel.js sin recargar la página
+        setTimeout(() => formulario.requestSubmit(), espera);
     });
 });

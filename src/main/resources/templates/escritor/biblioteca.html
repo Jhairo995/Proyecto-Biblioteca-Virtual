@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/escritor :: head('Biblioteca')}"></head>
+
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{fragments/escritor :: sidebar('biblioteca')}"></aside>
+
+    <main class="admin-main">
+        <header th:replace="~{fragments/escritor :: topbar('Biblioteca', 'Tu lista de lectura y el catálogo disponible para tu plan.')}"></header>
+
+        <div class="admin-content">
+            <div th:replace="~{fragments/admin :: alertas}"></div>
+
+            <!-- Plan con el que lee: solo decide qué libros puede abrir, no lo que publica -->
+            <section class="estudio-plan mb-4" th:classappend="${usuarioActual.premium} ? 'es-premium'">
+                <span class="estudio-plan-icono"><i class="bi" th:classappend="${usuarioActual.premium} ? 'bi-stars' : 'bi-book'"></i></span>
+                <div class="flex-grow-1 min-w-0">
+                    <strong th:text="${usuarioActual.premium} ? 'Lees con Premium' : 'Lees con el plan gratuito'">Lees con el plan gratuito</strong>
+                    <small th:if="${usuarioActual.premium}"
+                           th:text="|Hasta el ${#temporals.format(usuarioActual.premiumHasta, 'dd/MM/yyyy')} (${usuarioActual.diasPremium == 1 ? '1 día' : usuarioActual.diasPremium + ' días'}). Puedes leer y descargar todo el catálogo.|">Hasta el ...</small>
+                    <small th:unless="${usuarioActual.premium}">Abres los libros gratuitos. Con Premium desbloqueas los exclusivos y las descargas en PDF.</small>
+                </div>
+                <a th:href="@{${rutas.miPlan}}" class="btn btn-sm text-nowrap"
+                   th:classappend="${usuarioActual.premium} ? 'btn-outline-primary' : 'btn-primary'">
+                    <i class="bi bi-stars"></i>
+                    <span th:text="${usuarioActual.premium} ? 'Mi suscripción' : 'Hazte Premium'">Hazte Premium</span>
+                </a>
+            </section>
+
+            <th:block th:replace="~{fragments/lectura :: avisosPlan}"></th:block>
+
+            <!-- Mi lista y catálogo: el mismo contenido que ve un lector, dentro del estudio -->
+            <th:block th:replace="~{fragments/lectura :: biblioteca('col-12 col-sm-6 col-xl-4 col-xxl-3')}"></th:block>
+        </div>
+    </main>
+</div>
+
+<th:block th:replace="~{fragments/escritor :: scripts(false)}"></th:block>
+</body>
+</html>

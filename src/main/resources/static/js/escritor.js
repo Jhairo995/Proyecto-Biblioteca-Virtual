@@ -1,5 +1,6 @@
 // Comportamiento del panel del escritor: vista previa del libro al publicar y ayuda para crear metas.
-document.addEventListener("DOMContentLoaded", () => {
+// Se ejecuta al cargar la página y con cada pantalla nueva del panel (ver js/pagina.js).
+CodeLibrary.alCargar(() => {
 
     // ==========================================
     // VISTA PREVIA DEL LIBRO (pantalla Publicar)

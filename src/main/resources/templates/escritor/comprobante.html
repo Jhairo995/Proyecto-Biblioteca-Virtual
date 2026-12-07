@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/escritor :: head('Comprobante')}"></head>
+
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{fragments/escritor :: sidebar('suscripcion')}"></aside>
+
+    <main class="admin-main">
+        <header th:replace="~{fragments/escritor :: topbar('Comprobante', 'Detalle de tu suscripción Premium.')}"></header>
+
+        <div class="admin-content">
+            <!-- Confirmación y comprobante: los mismos que ve un lector, dentro del estudio -->
+            <div class="comprobante-estudio">
+                <div th:replace="~{fragments/lectura :: comprobante}"></div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<th:block th:replace="~{fragments/escritor :: scripts(false)}"></th:block>
+<script th:src="@{/js/suscripcion.js}"></script>
+</body>
+</html>

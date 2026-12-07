@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/escritor :: head('Mi suscripción')}"></head>
+
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{fragments/escritor :: sidebar('suscripcion')}"></aside>
+
+    <main class="admin-main">
+        <header th:replace="~{fragments/escritor :: topbar('Mi suscripción', 'Consulta cuándo vence tu Premium, extiéndelo y revisa tus comprobantes.')}"></header>
+
+        <div class="admin-content">
+            <div th:replace="~{fragments/admin :: alertas}"></div>
+
+            <!-- Estado, extensión e historial: el mismo contenido que ve un lector, dentro del estudio -->
+            <th:block th:replace="~{fragments/lectura :: miPlan}"></th:block>
+        </div>
+    </main>
+</div>
+
+<th:block th:replace="~{fragments/escritor :: scripts(false)}"></th:block>
+</body>
+</html>

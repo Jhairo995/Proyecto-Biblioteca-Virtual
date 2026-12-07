@@ -1,7 +1,9 @@
 // Gráficos de las estadísticas (Chart.js). Cada <canvas data-grafico="..."> trae sus datos en atributos data-*:
 //   actividad: data-etiquetas (días separados por "|") y data-vistas / data-descargas / data-guardados (números separados por ",")
 //   barras:    data-etiquetas, data-valores y data-nombre (una sola serie)
-document.addEventListener("DOMContentLoaded", () => {
+// Se ejecuta al cargar la página y con cada pantalla nueva del panel (ver js/pagina.js); un lienzo que ya tiene
+// gráfico no se vuelve a dibujar.
+CodeLibrary.alCargar(() => {
     if (typeof Chart === "undefined") {
         return;
     }
@@ -62,7 +64,12 @@ document.addEventListener("DOMContentLoaded", () => {
         ticks: { precision: 0, maxTicksLimit: 5 }
     };
 
+    const sinGrafico = (canvas) => !Chart.getChart(canvas);
+
     document.querySelectorAll("canvas[data-grafico='actividad']").forEach((canvas) => {
+        if (!sinGrafico(canvas)) {
+            return;
+        }
         const series = SERIES.filter((serie) => canvas.dataset[serie.clave] !== undefined);
         new Chart(canvas, {
             type: "line",
@@ -98,6 +105,9 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     document.querySelectorAll("canvas[data-grafico='barras']").forEach((canvas) => {
+        if (!sinGrafico(canvas)) {
+            return;
+        }
         new Chart(canvas, {
             type: "bar",
             data: {

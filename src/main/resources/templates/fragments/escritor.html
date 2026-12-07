@@ -14,13 +14,16 @@
     <link rel="stylesheet" th:href="@{/css/estilo.css}">
     <link rel="stylesheet" th:href="@{/css/admin.css}">
     <link rel="stylesheet" th:href="@{/css/metricas.css}">
+    <script th:replace="~{fragments/admin :: estadoMenu}"></script>
+    <script th:src="@{/js/pagina.js}"></script>
 </head>
 
 <body>
 
-<!-- Menú lateral: solo los módulos del escritor. Fijo en escritorio, deslizable en móvil -->
+<!-- Menú lateral: solo los módulos del escritor. Fijo en escritorio, deslizable en móvil.
+     data-prefijo: las direcciones que empiezan así se abren sin recargar la página (js/panel.js) -->
 <aside th:fragment="sidebar(activo)" class="admin-sidebar escritor-sidebar offcanvas-lg offcanvas-start" tabindex="-1"
-       id="escritorSidebar" aria-label="Menú del escritor">
+       id="escritorSidebar" aria-label="Menú del escritor" data-panel="escritor" th:attr="data-prefijo=@{/escritor}">
     <div class="admin-sidebar-inner">
         <div class="admin-brand-row">
             <a class="admin-brand" th:href="@{/escritor}">
@@ -53,10 +56,12 @@
             <a th:replace="~{fragments/escritor :: navItem('ranking', ${activo}, '/escritor/ranking', 'bi-trophy', 'Ranking')}"></a>
             <a th:replace="~{fragments/escritor :: navItem('metas', ${activo}, '/escritor/metas', 'bi-bullseye', 'Metas y logros')}"></a>
 
-            <!-- Como lector: su plan solo decide qué libros puede leer, no lo que publica -->
+            <!-- Como lector: su plan solo decide qué libros puede leer, no lo que publica. Ambas pantallas
+                 se abren dentro del estudio (EscritorLecturaController) -->
             <span class="admin-nav-label">Lectura</span>
-            <a class="admin-nav-link" th:href="@{/lector}"><i class="bi bi-book"></i><span>Biblioteca</span></a>
-            <a class="admin-nav-link" th:href="@{/suscripcion/mi-plan}">
+            <a th:replace="~{fragments/escritor :: navItem('biblioteca', ${activo}, '/escritor/biblioteca', 'bi-book', 'Biblioteca')}"></a>
+            <a class="admin-nav-link" th:href="@{/escritor/suscripcion}" th:classappend="${activo == 'suscripcion'} ? 'active'"
+               th:attr="aria-current=${activo == 'suscripcion' ? 'page' : null}">
                 <i class="bi bi-stars"></i><span>Mi suscripción</span>
                 <span th:if="${usuarioActual != null and usuarioActual.premium}" class="admin-nav-badge badge-premium">Premium</span>
             </a>
@@ -86,14 +91,12 @@
     <i class="bi" th:classappend="${icono}"></i><span th:text="${texto}">Texto</span>
 </a>
 
-<!-- Barra superior: título de la pantalla y un único botón hacia la página pública -->
+<!-- Barra superior: botón del menú, título de la pantalla y un único botón hacia la página pública.
+     data-pjax="titulo": lo único de la barra que cambia al pasar de una pantalla a otra -->
 <header th:fragment="topbar(titulo, subtitulo)" class="admin-topbar">
-    <button class="btn btn-light btn-icon d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#escritorSidebar"
-            aria-controls="escritorSidebar" aria-label="Abrir menú">
-        <i class="bi bi-list fs-5"></i>
-    </button>
-    <div class="min-w-0 flex-grow-1">
-        <h1 class="admin-title" th:text="${titulo}">Título</h1>
+    <button th:replace="~{fragments/admin :: botonMenu('escritorSidebar')}"></button>
+    <div class="min-w-0 flex-grow-1" data-pjax="titulo">
+        <h1 class="admin-title" tabindex="-1" th:text="${titulo}">Título</h1>
         <p class="admin-subtitle" th:if="${subtitulo != null}" th:text="${subtitulo}">Subtítulo</p>
     </div>
     <a th:href="@{/}" class="btn btn-outline-primary btn-sm d-none d-sm-inline-flex align-items-center gap-1">
@@ -128,6 +131,7 @@
     </th:block>
     <script th:src="@{/js/admin.js}"></script>
     <script th:src="@{/js/escritor.js}"></script>
+    <script th:src="@{/js/panel.js}"></script>
 </th:block>
 
 </body>

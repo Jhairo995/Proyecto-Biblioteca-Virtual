@@ -12,6 +12,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" th:href="@{/css/estilo.css}">
+    <script th:src="@{/js/pagina.js}"></script>
 </head>
 
 <body>
@@ -64,11 +65,13 @@
                                   th:text="${(usuarioActual.rol?.nombre ?: 'Sin rol') + (usuarioActual.tienePlan ? (usuarioActual.premium ? ' · Premium' : ' · Plan gratuito') : '')}">Lector · Plan gratuito</span>
                         </li>
                         <li><a class="dropdown-item" th:href="@{${usuarioActual.acceso.panel}}"><i class="bi bi-speedometer2"></i> Mi panel</a></li>
+                        <!-- El escritor lee y gestiona su plan dentro de su estudio -->
                         <li th:if="${usuarioActual.acceso.name() == 'ESCRITOR'}">
-                            <a class="dropdown-item" th:href="@{/lector}"><i class="bi bi-book"></i> Biblioteca</a>
+                            <a class="dropdown-item" th:href="@{/escritor/biblioteca}"><i class="bi bi-book"></i> Biblioteca</a>
                         </li>
                         <li th:if="${usuarioActual.tienePlan}">
-                            <a class="dropdown-item" th:href="@{/suscripcion/mi-plan}"><i class="bi bi-stars"></i> Mi suscripción</a>
+                            <a class="dropdown-item"
+                               th:href="${usuarioActual.acceso.name() == 'ESCRITOR'} ? @{/escritor/suscripcion} : @{/suscripcion/mi-plan}"><i class="bi bi-stars"></i> Mi suscripción</a>
                         </li>
                         <li><hr class="dropdown-divider"></li>
                         <li>

@@ -14,13 +14,31 @@
     <link rel="stylesheet" th:href="@{/css/estilo.css}">
     <link rel="stylesheet" th:href="@{/css/admin.css}">
     <link rel="stylesheet" th:href="@{/css/metricas.css}">
+    <script th:replace="~{fragments/admin :: estadoMenu}"></script>
+    <script th:src="@{/js/pagina.js}"></script>
 </head>
 
 <body>
 
-<!-- Menú lateral: fijo en escritorio, panel deslizable en móvil -->
+<!-- Antes de pintar la página: si el usuario ocultó el menú lateral en escritorio, empieza oculto (sin parpadeo) -->
+<script th:fragment="estadoMenu">
+    try {
+        if (localStorage.getItem("cl.menuOculto") === "1") {
+            document.documentElement.classList.add("menu-oculto");
+        }
+    } catch (e) { /* almacenamiento no disponible: el menú empieza visible */ }
+</script>
+
+<!-- Botón hamburguesa: en escritorio muestra u oculta el menú lateral; en móvil abre el panel deslizable (js/panel.js) -->
+<button th:fragment="botonMenu(idMenu)" type="button" class="btn-menu" data-menu-toggle
+        th:attr="aria-controls=${idMenu}" aria-expanded="true" aria-label="Ocultar menú" title="Mostrar u ocultar el menú">
+    <span class="btn-menu-barras" aria-hidden="true"><span></span><span></span><span></span></span>
+</button>
+
+<!-- Menú lateral: fijo en escritorio, panel deslizable en móvil.
+     data-prefijo: las direcciones que empiezan así se abren sin recargar la página (js/panel.js) -->
 <aside th:fragment="sidebar(activo)" class="admin-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="adminSidebar"
-       aria-label="Menú de administración">
+       aria-label="Menú de administración" data-panel="admin" th:attr="data-prefijo=@{/admin}">
     <div class="admin-sidebar-inner">
         <div class="admin-brand-row">
             <a class="admin-brand" th:href="@{/admin}">
@@ -86,13 +104,11 @@
     </div>
 </div>
 
+<!-- Barra superior. data-pjax="titulo": lo único de la barra que cambia al pasar de una pantalla a otra -->
 <header th:fragment="topbar(titulo, subtitulo)" class="admin-topbar">
-    <button class="btn btn-light btn-icon d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#adminSidebar"
-            aria-controls="adminSidebar" aria-label="Abrir menú">
-        <i class="bi bi-list fs-5"></i>
-    </button>
-    <div class="min-w-0">
-        <h1 class="admin-title" th:text="${titulo}">Título</h1>
+    <button th:replace="~{fragments/admin :: botonMenu('adminSidebar')}"></button>
+    <div class="min-w-0" data-pjax="titulo">
+        <h1 class="admin-title" tabindex="-1" th:text="${titulo}">Título</h1>
         <p class="admin-subtitle" th:if="${subtitulo != null}" th:text="${subtitulo}">Subtítulo</p>
     </div>
 </header>
@@ -165,6 +181,7 @@
 <th:block th:fragment="scripts">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script th:src="@{/js/admin.js}"></script>
+    <script th:src="@{/js/panel.js}"></script>
 </th:block>
 
 </body>

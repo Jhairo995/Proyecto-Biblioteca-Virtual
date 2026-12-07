@@ -1,6 +1,7 @@
 // Comportamiento del panel de administración: confirmaciones, validación en el navegador y vistas previas.
 // La validación real ocurre en el servidor; esto solo adelanta los errores al usuario.
-document.addEventListener("DOMContentLoaded", () => {
+// Se ejecuta al cargar la página y con cada pantalla nueva del panel (ver js/pagina.js).
+CodeLibrary.alCargar(() => {
 
     const TAMANO_MAXIMO_PDF = 20 * 1024 * 1024;
 

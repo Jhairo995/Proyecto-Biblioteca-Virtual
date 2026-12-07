@@ -184,7 +184,10 @@
                             <div class="mt-3"><a th:href="@{/escritor/metas}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> Nueva meta</a></div>
                         </div>
                         <div th:unless="${#lists.isEmpty(metas)}" class="p-4 d-grid gap-3">
-                            <div th:each="p : ${metas}" th:replace="~{fragments/graficos :: progresoMeta(${p}, false)}"></div>
+                            <!-- th:each en un bloque aparte: th:replace se procesa antes que th:each en el mismo elemento -->
+                            <th:block th:each="p : ${metas}">
+                                <div th:replace="~{fragments/graficos :: progresoMeta(${p}, false)}"></div>
+                            </th:block>
                         </div>
                     </section>
                 </div>

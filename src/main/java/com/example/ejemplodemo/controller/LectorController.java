@@ -4,6 +4,7 @@ import com.example.ejemplodemo.Service.EstadisticasService;
 import com.example.ejemplodemo.Service.LectorService;
 import com.example.ejemplodemo.Service.LibroService;
 import com.example.ejemplodemo.model.Libro;
+import com.example.ejemplodemo.model.TipoAcceso;
 import com.example.ejemplodemo.model.Usuario;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
@@ -29,8 +30,17 @@ public class LectorController {
         this.estadisticasService = estadisticasService;
     }
 
+    @ModelAttribute("rutas")
+    public RutasLectura rutas() {
+        return RutasLectura.LECTOR;
+    }
+
+    // Los escritores leen dentro de su estudio (EscritorLecturaController), sin salir de su panel
     @GetMapping
     public String panel(@ModelAttribute(name = "usuarioActual", binding = false) Usuario lector, Model model) {
+        if (lector.getAcceso() == TipoAcceso.ESCRITOR) {
+            return "redirect:/escritor/biblioteca";
+        }
         model.addAttribute("miLista", lectorService.miLista(lector));
         model.addAttribute("idsEnLista", lectorService.idsEnLista(lector));
         model.addAttribute("catalogo", lectorService.catalogo());
@@ -56,6 +66,9 @@ public class LectorController {
     @GetMapping("/libros/{id}/leer")
     public String leer(@ModelAttribute(name = "usuarioActual", binding = false) Usuario lector,
                        @PathVariable Long id, Model model, RedirectAttributes redirect) {
+        if (lector.getAcceso() == TipoAcceso.ESCRITOR) {
+            return "redirect:/escritor/biblioteca/" + id + "/leer";
+        }
         Libro libro = lectorService.libroPublicado(id);
         if (!lectorService.puedeLeer(lector, libro)) {
             redirect.addFlashAttribute("error", "«" + libro.getTitulo() + "» es un libro Premium. Mejora tu plan para leerlo.");

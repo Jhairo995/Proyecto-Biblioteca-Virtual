@@ -11,6 +11,12 @@
     --adm-border: rgba(13, 27, 42, 0.08);
     --adm-card-radius: 1rem;
     --adm-shadow: 0 6px 20px rgba(13, 27, 42, 0.06);
+    --adm-menu-duracion: 0.38s;
+    --adm-menu-curva: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.min-w-0 {
+    min-width: 0;
 }
 
 .admin-body {
@@ -51,6 +57,24 @@
         flex: 0 0 var(--adm-sidebar-w);
         width: var(--adm-sidebar-w);
         height: 100vh;
+        transition: margin-left var(--adm-menu-duracion) var(--adm-menu-curva), visibility 0s linear 0s;
+    }
+
+    .admin-sidebar-inner {
+        transition: opacity 0.25s ease 0.08s;
+    }
+
+    /* Menú oculto con el botón hamburguesa: se desliza fuera y el contenido ocupa todo el ancho.
+       visibility se aplica al terminar el deslizamiento para que sus enlaces no reciban el foco */
+    .menu-oculto .admin-sidebar {
+        margin-left: calc(-1 * var(--adm-sidebar-w));
+        visibility: hidden;
+        transition: margin-left var(--adm-menu-duracion) var(--adm-menu-curva), visibility 0s linear var(--adm-menu-duracion);
+    }
+
+    .menu-oculto .admin-sidebar-inner {
+        opacity: 0;
+        transition: opacity 0.18s ease;
     }
 }
 
@@ -121,6 +145,8 @@
 }
 
 .admin-nav-link {
+    position: relative;
+    isolation: isolate;
     display: flex;
     align-items: center;
     gap: 0.8rem;
@@ -129,7 +155,20 @@
     color: var(--adm-sidebar-text);
     font-weight: 500;
     text-decoration: none;
-    transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+    transition: background-color 0.2s ease, color 0.25s ease, transform 0.2s ease, box-shadow 0.35s ease;
+}
+
+/* Fondo de la opción activa en una capa aparte: así aparece y desaparece con un fundido al cambiar de pantalla */
+.admin-nav-link::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--cl-gradient);
+    opacity: 0;
+    transform: scale(0.94);
+    transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .admin-nav-link i {
@@ -146,9 +185,13 @@
 }
 
 .admin-nav-link.active {
-    background: var(--cl-gradient);
     color: #fff;
     box-shadow: 0 8px 22px rgba(102, 16, 242, 0.35);
+}
+
+.admin-nav-link.active::before {
+    opacity: 1;
+    transform: none;
 }
 
 .admin-nav-badge {
@@ -761,4 +804,221 @@ a.stat-card:hover {
     background-color: rgba(220, 53, 69, 0.1);
     color: #dc3545;
     font-size: 1.6rem;
+}
+
+/* ---------- BOTÓN HAMBURGUESA (mostrar u ocultar el menú lateral) ---------- */
+.btn-menu {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    border: 1px solid var(--adm-border);
+    border-radius: 0.8rem;
+    background-color: #fff;
+    color: var(--cl-navy);
+    box-shadow: 0 2px 6px rgba(13, 27, 42, 0.05);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+
+.btn-menu:hover {
+    border-color: rgba(102, 16, 242, 0.35);
+    box-shadow: 0 6px 16px rgba(102, 16, 242, 0.14);
+}
+
+.btn-menu:active {
+    transform: scale(0.94);
+}
+
+.btn-menu:focus-visible {
+    outline: 2px solid var(--cl-blue);
+    outline-offset: 2px;
+}
+
+.btn-menu-barras {
+    position: relative;
+    display: block;
+    width: 18px;
+    height: 14px;
+}
+
+.btn-menu-barras span {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    border-radius: 2px;
+    background-color: currentColor;
+    transform-origin: left center;
+    transition: top 0.35s var(--adm-menu-curva), width 0.35s var(--adm-menu-curva), transform 0.35s var(--adm-menu-curva);
+}
+
+.btn-menu-barras span:nth-child(1) { top: 0; }
+.btn-menu-barras span:nth-child(2) { top: 6px; }
+.btn-menu-barras span:nth-child(3) { top: 12px; }
+
+/* Con el menú visible en escritorio las barras forman una flecha "←": indica que el botón lo oculta */
+@media (min-width: 992px) {
+    html:not(.menu-oculto) .btn-menu-barras span:nth-child(1) {
+        top: 6px;
+        width: 55%;
+        transform: rotate(-40deg);
+    }
+
+    html:not(.menu-oculto) .btn-menu-barras span:nth-child(3) {
+        top: 6px;
+        width: 55%;
+        transform: rotate(40deg);
+    }
+}
+
+/* El título recibe el foco al cambiar de pantalla (lectores de pantalla); no necesita contorno */
+.admin-title:focus {
+    outline: none;
+}
+
+/* ---------- CAMBIO DE PANTALLA SIN RECARGA (js/panel.js) ---------- */
+.panel-progreso {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 2100;
+    width: 0;
+    height: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--cl-gradient);
+    box-shadow: 0 0 10px rgba(102, 16, 242, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: width 0.2s ease, opacity 0.3s ease;
+}
+
+.panel-progreso.cargando {
+    width: 82%;
+    opacity: 1;
+    transition: width 2.4s cubic-bezier(0.08, 0.7, 0.2, 1), opacity 0.12s ease;
+}
+
+.panel-progreso.listo {
+    width: 100%;
+    opacity: 0;
+    transition: width 0.18s ease, opacity 0.3s ease 0.15s;
+}
+
+body[aria-busy="true"] {
+    cursor: progress;
+}
+
+/* Aviso flotante: repite el mensaje de éxito o error cuando quedó fuera de la vista */
+.panel-aviso {
+    position: fixed;
+    right: 1.5rem;
+    bottom: 1.5rem;
+    z-index: 2050;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    max-width: min(26rem, calc(100vw - 2rem));
+    padding: 0.85rem 1.1rem;
+    border-radius: 0.9rem;
+    background-color: var(--cl-navy);
+    color: #fff;
+    font-size: 0.9rem;
+    font-weight: 500;
+    box-shadow: 0 14px 34px rgba(13, 27, 42, 0.25);
+}
+
+.panel-aviso i {
+    flex: none;
+    font-size: 1.1rem;
+    color: #20c997;
+}
+
+.panel-aviso.es-error i {
+    color: #ff6b81;
+}
+
+@media (max-width: 575.98px) {
+    .panel-aviso {
+        right: 1rem;
+        bottom: 1rem;
+        left: 1rem;
+    }
+}
+
+/* ---------- LECTURA DENTRO DEL ESTUDIO DEL ESCRITOR ---------- */
+.estudio-plan {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--adm-border);
+    border-radius: var(--adm-card-radius);
+    background-color: #fff;
+    box-shadow: var(--adm-shadow);
+}
+
+.estudio-plan strong,
+.estudio-plan small {
+    display: block;
+}
+
+.estudio-plan small {
+    color: var(--cl-text-muted);
+}
+
+.estudio-plan-icono {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    background: var(--cl-gradient);
+    color: #fff;
+    font-size: 1.3rem;
+}
+
+.estudio-plan.es-premium {
+    border-color: rgba(253, 126, 20, 0.25);
+    background: linear-gradient(135deg, #fff 40%, #fff6e8);
+}
+
+.estudio-plan.es-premium .estudio-plan-icono {
+    background: linear-gradient(135deg, #ffb347, #fd7e14);
+}
+
+.visor-libro {
+    height: calc(100vh - 13.5rem);
+    min-height: 28rem;
+}
+
+.visor-libro iframe {
+    display: block;
+}
+
+.comprobante-estudio {
+    max-width: 780px;
+    margin-inline: auto;
+}
+
+@media print {
+    .admin-sidebar,
+    .admin-topbar,
+    .panel-progreso,
+    .panel-aviso {
+        display: none !important;
+    }
+
+    .admin-body {
+        background: #fff;
+    }
+
+    .admin-content {
+        padding: 0;
+    }
 }

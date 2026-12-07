@@ -36,7 +36,9 @@ public class SecurityConfig {
                 // Paneles por rol
                 .requestMatchers("/admin/**").hasRole(TipoAcceso.ADMINISTRADOR.name())
                 .requestMatchers("/escritor/**").hasRole(TipoAcceso.ESCRITOR.name())
-                .requestMatchers("/lector/**").hasRole(TipoAcceso.LECTOR.name())
+                // Leer y suscribirse es para cualquier cuenta con plan: los escritores también pueden leer y ser Premium
+                .requestMatchers("/lector/**", "/suscripcion/**")
+                    .hasAnyRole(TipoAcceso.LECTOR.name(), TipoAcceso.ESCRITOR.name())
                 // Cualquier otra solicitud requiere autenticación
                 .anyRequest().authenticated()
             )

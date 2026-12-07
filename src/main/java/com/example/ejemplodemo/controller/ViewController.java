@@ -2,6 +2,7 @@ package com.example.ejemplodemo.controller;
 
 import com.example.ejemplodemo.Service.CategoriaService;
 import com.example.ejemplodemo.Service.LectorService;
+import com.example.ejemplodemo.Service.SuscripcionService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,6 +21,7 @@ public class ViewController {
     @GetMapping("/")
     public String inicio(Model model) {
         model.addAttribute("categorias", categoriaService.listarActivas());
+        model.addAttribute("precioPremium", SuscripcionService.PRECIO_MENSUAL);
         return "index";
     }
 
@@ -40,10 +42,5 @@ public class ViewController {
     public String categorias(Model model) {
         model.addAttribute("categorias", categoriaService.listarActivas());
         return "categorias";
-    }
-
-    @GetMapping("/suscripcion")
-    public String suscripcion() {
-        return "suscripcion";
     }
 }

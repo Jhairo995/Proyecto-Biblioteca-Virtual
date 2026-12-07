@@ -2,8 +2,6 @@ package com.example.ejemplodemo.security;
 
 import com.example.ejemplodemo.Repository.UsuarioRepository;
 import com.example.ejemplodemo.Service.RolService;
-import com.example.ejemplodemo.Service.UsuarioService;
-import com.example.ejemplodemo.model.NivelCuenta;
 import com.example.ejemplodemo.model.TipoAcceso;
 import com.example.ejemplodemo.model.Usuario;
 import org.slf4j.Logger;
@@ -34,7 +32,6 @@ public class AdminInicializador implements CommandLineRunner {
     public static final String CONTRASENA_POR_DEFECTO = "admin123";
 
     private static final Logger log = LoggerFactory.getLogger(AdminInicializador.class);
-    private static final String DNI_ADMIN = UsuarioService.DNI_RESERVADO_ADMIN;
 
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
@@ -63,20 +60,13 @@ public class AdminInicializador implements CommandLineRunner {
         usuarioRepository.findByCorreo(correo).ifPresentOrElse(this::reparar, this::crear);
     }
 
+    // Los administradores no tienen plan (ni gratuito ni Premium): no se les crea ninguna suscripción
     private void crear() {
-        // Evita que la aplicación no arranque si otro usuario ya ocupa el DNI reservado
-        if (usuarioRepository.existsByDni(DNI_ADMIN)) {
-            log.error("No se creó el administrador: el DNI reservado {} ya pertenece a otro usuario.", DNI_ADMIN);
-            return;
-        }
-
         Usuario admin = new Usuario();
         admin.setNombre("Administrador");
         admin.setCorreo(correo);
-        admin.setDni(DNI_ADMIN);
         admin.setRol(rolService.rolBase(TipoAcceso.ADMINISTRADOR));
         admin.setActivo(true);
-        admin.setNivelCuenta(NivelCuenta.PREMIUM);
         admin.setContrasena(passwordEncoder.encode(password));
         usuarioRepository.save(admin);
 

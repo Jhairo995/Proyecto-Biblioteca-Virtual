@@ -2,7 +2,6 @@ package com.example.ejemplodemo.Service;
 
 import com.example.ejemplodemo.dto.RegistroUsuario;
 import com.example.ejemplodemo.dto.UsuarioForm;
-import com.example.ejemplodemo.model.NivelCuenta;
 import com.example.ejemplodemo.model.TipoAcceso;
 import com.example.ejemplodemo.model.Usuario;
 import com.example.ejemplodemo.Repository.UsuarioRepository;
@@ -15,10 +14,6 @@ import java.util.regex.Pattern;
 @Service
 public class UsuarioService {
 
-    // DNI reservado para el administrador inicial (ver AdminInicializador)
-    public static final String DNI_RESERVADO_ADMIN = "00000000";
-
-    static final Pattern PATRON_DNI = Pattern.compile("\\d{8}");
     static final Pattern PATRON_NOMBRE = Pattern.compile("^[\\p{L} .'-]+$");
     static final int NOMBRE_MIN = 2;
     static final String MENSAJE_NOMBRE = "El nombre debe tener entre 2 y 100 caracteres (solo letras, espacios, apóstrofos y guiones).";
@@ -42,12 +37,7 @@ public class UsuarioService {
         }
         String nombre = datos.nombre() == null ? "" : datos.nombre().trim();
         String correo = datos.correo() == null ? "" : datos.correo().trim();
-        String dni = datos.dni() == null ? "" : datos.dni().trim();
-        validarDatos(nombre, correo, dni, datos.contrasena());
-
-        if (usuarioRepository.existsByDni(dni)) {
-            throw new IllegalArgumentException("El DNI ya está registrado en el sistema.");
-        }
+        validarDatos(nombre, correo, datos.contrasena());
 
         if (usuarioRepository.existsByCorreo(correo)) {
             throw new IllegalArgumentException("El correo ya está registrado en el sistema.");
@@ -56,12 +46,10 @@ public class UsuarioService {
         Usuario usuario = new Usuario();
         usuario.setNombre(nombre);
         usuario.setCorreo(correo);
-        usuario.setDni(dni);
         // Solo se permite elegir LECTOR o ESCRITOR; los administradores no se registran públicamente
         TipoAcceso acceso = TipoAcceso.ESCRITOR.name().equals(datos.rol()) ? TipoAcceso.ESCRITOR : TipoAcceso.LECTOR;
         usuario.setRol(rolService.rolBase(acceso));
-        // Toda cuenta nueva inicia activa y en el plan gratuito
-        usuario.setNivelCuenta(NivelCuenta.GRATUITO);
+        // Toda cuenta nueva inicia activa y en el plan gratuito (sin premiumHasta); Premium se compra en /suscripcion
         usuario.setActivo(true);
 
         // Encriptación irreversible de contraseña antes de persistir
@@ -71,18 +59,12 @@ public class UsuarioService {
     }
 
     // Valida los datos del formulario antes de consultar la BD
-    private static void validarDatos(String nombre, String correo, String dni, String contrasena) {
+    private static void validarDatos(String nombre, String correo, String contrasena) {
         if (nombre.isEmpty()) {
             throw new IllegalArgumentException("El nombre es obligatorio.");
         }
         if (!nombreValido(nombre)) {
             throw new IllegalArgumentException(MENSAJE_NOMBRE);
-        }
-        if (!PATRON_DNI.matcher(dni).matches()) {
-            throw new IllegalArgumentException("El DNI debe tener exactamente 8 dígitos.");
-        }
-        if (DNI_RESERVADO_ADMIN.equals(dni)) {
-            throw new IllegalArgumentException("El DNI ingresado no es válido.");
         }
         if (correo.length() > CORREO_MAX || !PATRON_CORREO.matcher(correo).matches()) {
             throw new IllegalArgumentException("El correo electrónico no es válido.");

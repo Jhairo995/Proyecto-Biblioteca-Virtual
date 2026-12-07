@@ -2,8 +2,6 @@ package com.example.ejemplodemo.service;
 
 import com.example.ejemplodemo.Repository.UsuarioRepository;
 import com.example.ejemplodemo.Service.RolService;
-import com.example.ejemplodemo.Service.UsuarioService;
-import com.example.ejemplodemo.model.NivelCuenta;
 import com.example.ejemplodemo.model.Rol;
 import com.example.ejemplodemo.model.TipoAcceso;
 import com.example.ejemplodemo.model.Usuario;
@@ -60,7 +58,6 @@ class AdminInicializadorTest {
         admin.setId(1L);
         admin.setNombre("Administrador");
         admin.setCorreo(CORREO);
-        admin.setDni(UsuarioService.DNI_RESERVADO_ADMIN);
         admin.setRol(rolAdmin);
         admin.setActivo(true);
         admin.setContrasena(passwordEncoder.encode(contrasena));
@@ -83,9 +80,11 @@ class AdminInicializadorTest {
 
         Usuario admin = guardado();
         assertEquals(CORREO, admin.getCorreo());
-        assertEquals(UsuarioService.DNI_RESERVADO_ADMIN, admin.getDni());
         assertEquals(TipoAcceso.ADMINISTRADOR, admin.getAcceso());
-        assertEquals(NivelCuenta.PREMIUM, admin.getNivelCuenta());
+        // El administrador no tiene plan: no se cuenta como Premium
+        assertFalse(admin.isTienePlan());
+        assertFalse(admin.isPremium());
+        assertNull(admin.getPremiumHasta());
         assertTrue(admin.isActivo());
         assertTrue(passwordEncoder.matches("admin123", admin.getContrasena()));
     }
@@ -99,17 +98,6 @@ class AdminInicializadorTest {
         inicializador("OtraClave99", true).run();
 
         assertTrue(passwordEncoder.matches("OtraClave99", guardado().getContrasena()));
-    }
-
-    @Test
-    @DisplayName("No crea el administrador si otro usuario ocupa el DNI reservado")
-    void noCreaSiElDniReservadoEstaOcupado() {
-        when(usuarioRepository.findByCorreo(CORREO)).thenReturn(Optional.empty());
-        when(usuarioRepository.existsByDni(UsuarioService.DNI_RESERVADO_ADMIN)).thenReturn(true);
-
-        inicializador("admin123", true).run();
-
-        verify(usuarioRepository, never()).save(any());
     }
 
     @Test

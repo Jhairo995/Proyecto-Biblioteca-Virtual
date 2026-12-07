@@ -52,6 +52,14 @@
             <span class="admin-nav-label">Crecimiento</span>
             <a th:replace="~{fragments/escritor :: navItem('ranking', ${activo}, '/escritor/ranking', 'bi-trophy', 'Ranking')}"></a>
             <a th:replace="~{fragments/escritor :: navItem('metas', ${activo}, '/escritor/metas', 'bi-bullseye', 'Metas y logros')}"></a>
+
+            <!-- Como lector: su plan solo decide qué libros puede leer, no lo que publica -->
+            <span class="admin-nav-label">Lectura</span>
+            <a class="admin-nav-link" th:href="@{/lector}"><i class="bi bi-book"></i><span>Biblioteca</span></a>
+            <a class="admin-nav-link" th:href="@{/suscripcion/mi-plan}">
+                <i class="bi bi-stars"></i><span>Mi suscripción</span>
+                <span th:if="${usuarioActual != null and usuarioActual.premium}" class="admin-nav-badge badge-premium">Premium</span>
+            </a>
         </nav>
 
         <a th:href="@{/}" class="btn btn-sitio-publico w-100 mb-2">
@@ -62,7 +70,7 @@
             <span class="avatar" th:text="${usuarioActual.iniciales}">ES</span>
             <div class="admin-user-info">
                 <strong th:text="${usuarioActual.nombre}">Escritor</strong>
-                <small th:text="${usuarioActual.rol?.nombre ?: 'Escritor'}">Escritor</small>
+                <small th:text="|${usuarioActual.rol?.nombre ?: 'Escritor'} · ${usuarioActual.premium ? 'Premium' : 'Plan gratuito'}|">Escritor · Plan gratuito</small>
             </div>
             <form th:action="@{/logout}" method="post">
                 <button type="submit" class="btn btn-icon admin-logout" title="Cerrar sesión" aria-label="Cerrar sesión">

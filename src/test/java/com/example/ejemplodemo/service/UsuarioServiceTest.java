@@ -33,7 +33,7 @@ class UsuarioServiceTest {
     private UsuarioService usuarioService;
 
     private static RegistroUsuario datos(String rol) {
-        return new RegistroUsuario("Ana", "12345678", "ana@correo.com", "secreta123", rol);
+        return new RegistroUsuario("Ana", "ana@correo.com", "secreta123", rol);
     }
 
     private static Rol rolBase(TipoAcceso acceso) {
@@ -45,7 +45,6 @@ class UsuarioServiceTest {
     }
 
     private void permitirGuardado() {
-        when(usuarioRepository.existsByDni(any())).thenReturn(false);
         when(usuarioRepository.existsByCorreo(any())).thenReturn(false);
         when(passwordEncoder.encode(any())).thenReturn("HASH");
         when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -61,6 +60,7 @@ class UsuarioServiceTest {
 
         assertEquals("HASH", guardado.getContrasena());
         assertEquals(NivelCuenta.GRATUITO, guardado.getNivelCuenta());
+        assertNull(guardado.getPremiumHasta());
         assertEquals(TipoAcceso.LECTOR, guardado.getAcceso());
         assertTrue(guardado.isActivo());
         verify(usuarioRepository).save(guardado);
@@ -86,21 +86,8 @@ class UsuarioServiceTest {
     }
 
     @Test
-    @DisplayName("Rechaza un DNI ya registrado y no guarda nada")
-    void rechazaDniDuplicado() {
-        when(usuarioRepository.existsByDni("12345678")).thenReturn(true);
-
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
-                () -> usuarioService.registrarUsuario(datos("LECTOR")));
-
-        assertTrue(ex.getMessage().contains("DNI"));
-        verify(usuarioRepository, never()).save(any());
-    }
-
-    @Test
     @DisplayName("Rechaza un correo ya registrado y no guarda nada")
     void rechazaCorreoDuplicado() {
-        when(usuarioRepository.existsByDni("12345678")).thenReturn(false);
         when(usuarioRepository.existsByCorreo("ana@correo.com")).thenReturn(true);
 
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
@@ -113,7 +100,7 @@ class UsuarioServiceTest {
     @Test
     @DisplayName("Rechaza contraseñas de más de 72 bytes (BCrypt las truncaría)")
     void rechazaContrasenaDemasiadoLarga() {
-        RegistroUsuario largo = new RegistroUsuario("Ana", "12345678", "ana@correo.com", "ñ".repeat(40), "LECTOR");
+        RegistroUsuario largo = new RegistroUsuario("Ana", "ana@correo.com", "ñ".repeat(40), "LECTOR");
 
         assertThrows(IllegalArgumentException.class, () -> usuarioService.registrarUsuario(largo));
         verifyNoInteractions(usuarioRepository);
@@ -122,7 +109,7 @@ class UsuarioServiceTest {
     @Test
     @DisplayName("Aplica la misma regla de nombre que el panel de administración")
     void rechazaNombreConNumeros() {
-        RegistroUsuario conNumeros = new RegistroUsuario("Juan2", "12345678", "juan@correo.com", "secreta123", "LECTOR");
+        RegistroUsuario conNumeros = new RegistroUsuario("Juan2", "juan@correo.com", "secreta123", "LECTOR");
 
         assertThrows(IllegalArgumentException.class, () -> usuarioService.registrarUsuario(conNumeros));
         verifyNoInteractions(usuarioRepository);
@@ -131,7 +118,7 @@ class UsuarioServiceTest {
     @Test
     @DisplayName("Rechaza nombres de más de 100 caracteres")
     void rechazaNombreDemasiadoLargo() {
-        RegistroUsuario largo = new RegistroUsuario("A".repeat(101), "12345678", "ana@correo.com", "secreta123", "LECTOR");
+        RegistroUsuario largo = new RegistroUsuario("A".repeat(101), "ana@correo.com", "secreta123", "LECTOR");
 
         assertThrows(IllegalArgumentException.class, () -> usuarioService.registrarUsuario(largo));
         verifyNoInteractions(usuarioRepository);

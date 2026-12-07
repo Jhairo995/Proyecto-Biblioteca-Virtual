@@ -48,6 +48,7 @@
             <span class="admin-nav-label">Personas</span>
             <a th:replace="~{fragments/admin :: navItem('usuarios', ${activo}, '/admin/usuarios', 'bi-people', 'Usuarios')}"></a>
             <a th:replace="~{fragments/admin :: navItem('roles', ${activo}, '/admin/roles', 'bi-shield-check', 'Roles')}"></a>
+            <a th:replace="~{fragments/admin :: navItem('suscripciones', ${activo}, '/admin/suscripciones', 'bi-stars', 'Suscripciones')}"></a>
 
             <span class="admin-nav-label">Sitio</span>
             <a class="admin-nav-link" th:href="@{/}"><i class="bi bi-house"></i><span>Ver sitio público</span></a>
@@ -72,6 +73,18 @@
    th:classappend="${activo == clave} ? 'active'" th:attr="aria-current=${activo == clave ? 'page' : null}">
     <i class="bi" th:classappend="${icono}"></i><span th:text="${texto}">Texto</span>
 </a>
+
+<!-- Barra apilada Premium / gratuito con leyenda (porcentajes y cantidades de cuentas) -->
+<div th:fragment="barraPlanes(pctPremium, pctGratuito, premium, gratuitos)">
+    <div class="plan-barra" role="img" th:aria-label="|${premium} cuenta(s) Premium y ${gratuitos} gratuita(s)|">
+        <span class="plan-barra-premium" th:style="|width: ${pctPremium}%|"></span>
+        <span class="plan-barra-gratuito" th:style="|width: ${pctGratuito}%|"></span>
+    </div>
+    <div class="plan-leyenda">
+        <span><i class="punto punto-premium"></i> Premium <strong th:text="${premium}">0</strong></span>
+        <span><i class="punto punto-gratuito"></i> Gratuito <strong th:text="${gratuitos}">0</strong></span>
+    </div>
+</div>
 
 <header th:fragment="topbar(titulo, subtitulo)" class="admin-topbar">
     <button class="btn btn-light btn-icon d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#adminSidebar"

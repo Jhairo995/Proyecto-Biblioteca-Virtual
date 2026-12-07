@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin :: head('Suscripciones')}"></head>
+
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{fragments/admin :: sidebar('suscripciones')}"></aside>
+
+    <main class="admin-main">
+        <header th:replace="~{fragments/admin :: topbar('Suscripciones', 'Usuarios Premium frente a gratuitos, compras, regalos e ingresos del plan Premium.')}"></header>
+
+        <div class="admin-content">
+            <div th:replace="~{fragments/admin :: alertas}"></div>
+
+            <div class="admin-page-head">
+                <p class="mb-0 text-muted"
+                   th:text="${periodo.esHistorico()} ? 'Mostrando todo el historial de suscripciones.' : |Movimiento de los últimos ${periodo.dias} días, comparado con los ${periodo.dias} anteriores.|">Periodo</p>
+                <nav th:replace="~{fragments/escritor :: filtroPeriodo('/admin/suscripciones')}"></nav>
+            </div>
+
+            <!-- Indicadores -->
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-xl-3">
+                    <div class="admin-card kpi-card">
+                        <div class="kpi-top">
+                            <span class="kpi-icon kpi-premium"><i class="bi bi-stars"></i></span>
+                            <span class="badge rounded-pill text-bg-light border" th:text="|${resumen.porcentajePremium()}% del total|">0%</span>
+                        </div>
+                        <div class="kpi-value" th:text="${resumen.premium}">0</div>
+                        <div class="kpi-label">Cuentas Premium activas hoy</div>
+                        <div class="kpi-foot" th:text="|${resumen.gratuitos()} en el plan gratuito|">0 gratuitas</div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="admin-card kpi-card">
+                        <div class="kpi-top">
+                            <span class="kpi-icon"><i class="bi bi-credit-card"></i></span>
+                            <span th:replace="~{fragments/escritor :: tendencia(${resumen.tendenciaPagadas})}"></span>
+                        </div>
+                        <div class="kpi-value" th:text="${resumen.pagadas}">0</div>
+                        <div class="kpi-label">Compras con tarjeta</div>
+                        <div class="kpi-foot" th:text="|${resumen.mesesVendidos} meses vendidos|">0 meses vendidos</div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="admin-card kpi-card">
+                        <div class="kpi-top">
+                            <span class="kpi-icon serie-guardados"><i class="bi bi-gift"></i></span>
+                        </div>
+                        <div class="kpi-value" th:text="${resumen.regalos}">0</div>
+                        <div class="kpi-label">Regalos del administrador</div>
+                        <div class="kpi-foot" th:text="|${resumen.mesesRegalados} meses regalados (sin costo)|">0 meses regalados</div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="admin-card kpi-card">
+                        <div class="kpi-top">
+                            <span class="kpi-icon serie-descargas"><i class="bi bi-cash-coin"></i></span>
+                            <span th:replace="~{fragments/escritor :: tendencia(${resumen.tendenciaIngresos})}"></span>
+                        </div>
+                        <div class="kpi-value" th:text="|S/ ${#numbers.formatDecimal(resumen.ingresos, 1, 'COMMA', 2, 'POINT')}|">S/ 0.00</div>
+                        <div class="kpi-label">Ingresos (simulados)</div>
+                        <div class="kpi-foot" th:text="|Ticket promedio: S/ ${#numbers.formatDecimal(resumen.ticketPromedio(), 1, 'COMMA', 2, 'POINT')}|">Ticket promedio</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4 mb-4">
+                <!-- Premium frente a gratuito -->
+                <div class="col-xl-5">
+                    <section class="admin-card h-100">
+                        <div class="admin-card-header">
+                            <h2><i class="bi bi-pie-chart text-primary"></i> Premium frente a gratuito</h2>
+                            <small class="text-muted">Hoy</small>
+                        </div>
+                        <div class="p-4">
+                            <div class="d-flex justify-content-between small fw-semibold mb-1">
+                                <span>Todas las cuentas con plan</span>
+                                <span class="text-muted" th:text="|${resumen.conPlan} cuenta(s)|">0 cuentas</span>
+                            </div>
+                            <div th:replace="~{fragments/admin :: barraPlanes(${resumen.porcentajePremium()}, ${resumen.porcentajeGratuitos()}, ${resumen.premium}, ${resumen.gratuitos()})}"></div>
+
+                            <div th:each="pa : ${resumen.porAcceso}" class="mt-3">
+                                <div class="d-flex justify-content-between small fw-semibold mb-1">
+                                    <span th:text="${pa.acceso.etiqueta + 'es'}">Lectores</span>
+                                    <span class="text-muted" th:text="|${pa.porcentajePremium()}% Premium · ${pa.total} cuenta(s)|">0%</span>
+                                </div>
+                                <div th:replace="~{fragments/admin :: barraPlanes(${pa.porcentajePremium()}, ${pa.total == 0 ? 0 : 100 - pa.porcentajePremium()}, ${pa.premium}, ${pa.gratuitos()})}"></div>
+                            </div>
+
+                            <p class="small text-muted mb-0 mt-3">
+                                <i class="bi bi-info-circle"></i> Los administradores no tienen plan y no se cuentan.
+                                Los escritores pueden ser Premium para leer libros exclusivos; eso no cambia lo que publican.
+                            </p>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Ingresos por mes -->
+                <div class="col-xl-7">
+                    <section class="admin-card h-100">
+                        <div class="admin-card-header">
+                            <h2><i class="bi bi-bar-chart text-primary"></i> Ingresos por mes</h2>
+                            <small class="text-muted">Últimos 6 meses</small>
+                        </div>
+                        <div class="p-4">
+                            <div th:if="${serie.vacia()}" class="empty-state py-4">
+                                <i class="bi bi-cash-stack"></i>
+                                Aún no hay compras en los últimos 6 meses.
+                            </div>
+                            <div th:unless="${serie.vacia()}" class="chart-box">
+                                <canvas data-grafico="barras" data-nombre="Ingresos (S/)" role="img"
+                                        aria-label="Ingresos simulados por mes en los últimos 6 meses"
+                                        th:attr="data-etiquetas=${#strings.listJoin(serie.etiquetas, '|')},
+                                                 data-valores=${#strings.listJoin(serie.montos, ',')}"></canvas>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <!-- Planes que vencen pronto -->
+                <div class="col-xl-4">
+                    <section class="admin-card h-100">
+                        <div class="admin-card-header">
+                            <h2><i class="bi bi-alarm text-warning"></i> Vencen en 7 días</h2>
+                            <span class="badge rounded-pill text-bg-light border" th:text="${#lists.size(porVencer)}">0</span>
+                        </div>
+                        <div th:if="${#lists.isEmpty(porVencer)}" class="empty-state">
+                            <i class="bi bi-calendar-check"></i>
+                            Ningún Premium vence esta semana.
+                        </div>
+                        <ul th:unless="${#lists.isEmpty(porVencer)}" class="lista-vencen">
+                            <li th:each="u : ${porVencer}">
+                                <span class="avatar" th:text="${u.iniciales}">AB</span>
+                                <span class="flex-grow-1 min-w-0">
+                                    <a class="fw-semibold d-block text-truncate" th:href="@{/admin/usuarios/{id}(id=${u.id})}" th:text="${u.nombre}">Nombre</a>
+                                    <small class="text-muted" th:text="|vence el ${#temporals.format(u.premiumHasta, 'dd/MM/yyyy')}|">vence</small>
+                                </span>
+                                <span class="badge rounded-pill text-bg-warning"
+                                      th:text="${u.diasPremium == 1} ? '1 día' : |${u.diasPremium} días|">3 días</span>
+                            </li>
+                        </ul>
+                    </section>
+                </div>
+
+                <!-- Últimas suscripciones -->
+                <div class="col-xl-8">
+                    <section class="admin-card h-100">
+                        <div class="admin-card-header">
+                            <h2><i class="bi bi-receipt text-primary"></i> Últimas suscripciones</h2>
+                            <small class="text-muted" th:text="|Precio de lista: S/ ${#numbers.formatDecimal(precioPremium, 1, 'COMMA', 2, 'POINT')} al mes|">Precio</small>
+                        </div>
+                        <div th:if="${#lists.isEmpty(ultimas)}" class="empty-state">
+                            <i class="bi bi-receipt"></i>
+                            Todavía no hay suscripciones registradas.
+                        </div>
+                        <div th:unless="${#lists.isEmpty(ultimas)}" class="table-responsive">
+                            <table class="table admin-table align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>Usuario</th>
+                                        <th>Detalle</th>
+                                        <th>Periodo</th>
+                                        <th class="text-end">Monto</th>
+                                        <th>Estado</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="s : ${ultimas}">
+                                        <td>
+                                            <a th:if="${s.usuario != null}" class="fw-semibold text-nowrap" th:href="@{/admin/usuarios/{id}(id=${s.usuario.id})}"
+                                               th:text="${s.usuario.nombre}">Nombre</a>
+                                            <span th:if="${s.usuario == null}" class="text-muted">Cuenta eliminada</span>
+                                            <small class="d-block text-muted font-monospace" th:text="${s.codigoOperacion}">CL-20261206-AB12CD</small>
+                                        </td>
+                                        <td>
+                                            <i class="bi" th:classappend="${s.origen.icono}"></i>
+                                            <span th:text="|${s.meses} ${s.meses == 1 ? 'mes' : 'meses'}|">3 meses</span>
+                                            <small class="d-block text-muted text-nowrap"
+                                                   th:text="${s.regalo ? 'Regalo' + (s.otorgadaPor != null ? ' de ' + s.otorgadaPor.nombre : '') : s.metodoPago}">Visa •••• 4242</small>
+                                        </td>
+                                        <td class="small text-nowrap"
+                                            th:text="|${#temporals.format(s.fechaInicio, 'dd/MM/yyyy')} – ${#temporals.format(s.fechaFin, 'dd/MM/yyyy')}|">periodo</td>
+                                        <td class="text-end fw-semibold text-nowrap" th:text="|S/ ${#numbers.formatDecimal(s.montoTotal, 1, 'COMMA', 2, 'POINT')}|">S/ 0.00</td>
+                                        <td><span class="estado-suscripcion" th:classappend="${'estado-' + s.estado.clase}" th:text="${s.estado.etiqueta}">Activa</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <p class="small text-muted mt-4 mb-0">
+                <i class="bi bi-info-circle"></i>
+                Proyecto académico: los pagos son simulados y no se cobra dinero real. Los montos se calculan con el precio de lista
+                y los descuentos por duración (3 meses −5%, 6 meses −10%, 12 meses −20%). Los regalos no suman ingresos.
+            </p>
+        </div>
+    </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script th:src="@{/js/graficos.js}"></script>
+<th:block th:replace="~{fragments/admin :: scripts}"></th:block>
+</body>
+</html>

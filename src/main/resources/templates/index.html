@@ -140,7 +140,7 @@
             <h2 class="section-title">Elige tu suscripción</h2>
             <p class="section-subtitle">Comienza gratis y pásate a Premium cuando quieras.</p>
         </div>
-        <div th:replace="~{fragments/layout :: planes}"></div>
+        <div th:replace="~{fragments/layout :: planes(${precioPremium})}"></div>
     </div>
 </section>
 

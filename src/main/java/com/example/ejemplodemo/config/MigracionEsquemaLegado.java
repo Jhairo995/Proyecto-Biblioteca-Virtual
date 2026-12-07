@@ -69,6 +69,33 @@ public class MigracionEsquemaLegado {
                 migrados, sinCoincidencia);
     }
 
+    // El DNI dejó de pedirse: la columna era NOT NULL y única, así que impediría crear usuarios
+    public void eliminarDni() {
+        if (!existeColumna("usuarios", "dni")) {
+            return;
+        }
+        jdbc.execute("ALTER TABLE usuarios DROP COLUMN dni");
+        log.info("Migración: se eliminó la columna usuarios.dni (el DNI ya no se solicita).");
+    }
+
+    /**
+     * El plan se guardaba como texto fijo (usuarios.nivel_cuenta) y nunca vencía; ahora sale de las suscripciones.
+     * Elimina la columna y devuelve los usuarios que tenían Premium (sin contar administradores, que no tienen plan)
+     * para que se les registre una suscripción.
+     */
+    public List<Long> migrarNivelCuenta() {
+        if (!existeColumna("usuarios", "nivel_cuenta")) {
+            return List.of();
+        }
+        List<Long> premium = jdbc.queryForList("SELECT u.id FROM usuarios u LEFT JOIN roles r ON r.id = u.rol_id "
+                + "WHERE u.nivel_cuenta = 'PREMIUM' AND (r.acceso IS NULL OR r.acceso <> 'ADMINISTRADOR') "
+                + "AND u.premium_hasta IS NULL", Long.class);
+        jdbc.execute("ALTER TABLE usuarios DROP COLUMN nivel_cuenta");
+        log.info("Migración: se eliminó la columna usuarios.nivel_cuenta; {} cuenta(s) Premium pasan a suscripciones.",
+                premium.size());
+        return premium;
+    }
+
     private boolean existeColumna(String tabla, String columna) {
         try (Connection conexion = dataSource.getConnection()) {
             DatabaseMetaData metadatos = conexion.getMetaData();

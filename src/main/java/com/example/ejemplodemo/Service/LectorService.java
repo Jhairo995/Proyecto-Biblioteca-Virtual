@@ -2,7 +2,6 @@ package com.example.ejemplodemo.Service;
 
 import com.example.ejemplodemo.Repository.LecturaRepository;
 import com.example.ejemplodemo.Repository.LibroRepository;
-import com.example.ejemplodemo.Repository.UsuarioRepository;
 import com.example.ejemplodemo.model.EstadoLibro;
 import com.example.ejemplodemo.model.Lectura;
 import com.example.ejemplodemo.model.Libro;
@@ -22,14 +21,10 @@ public class LectorService {
 
     private final LibroRepository libroRepository;
     private final LecturaRepository lecturaRepository;
-    private final UsuarioRepository usuarioRepository;
 
-    public LectorService(LibroRepository libroRepository,
-                         LecturaRepository lecturaRepository,
-                         UsuarioRepository usuarioRepository) {
+    public LectorService(LibroRepository libroRepository, LecturaRepository lecturaRepository) {
         this.libroRepository = libroRepository;
         this.lecturaRepository = lecturaRepository;
-        this.usuarioRepository = usuarioRepository;
     }
 
     // Solo los libros aprobados por un administrador son visibles para los lectores
@@ -53,14 +48,14 @@ public class LectorService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Libro no encontrado."));
     }
 
-    // Los libros Premium solo los leen cuentas Premium
+    // Los libros Premium solo los leen cuentas con Premium vigente (lectores o escritores)
     public boolean puedeLeer(Usuario lector, Libro libro) {
-        return libro.getNivelAcceso() == NivelCuenta.GRATUITO || lector.getNivelCuenta() == NivelCuenta.PREMIUM;
+        return libro.getNivelAcceso() == NivelCuenta.GRATUITO || lector.isPremium();
     }
 
     // Descargar el PDF es un beneficio del plan Premium
     public boolean puedeDescargar(Usuario lector) {
-        return lector.getNivelCuenta() == NivelCuenta.PREMIUM;
+        return lector.isPremium();
     }
 
     public Libro agregarALista(Usuario lector, Long libroId) {
@@ -79,13 +74,5 @@ public class LectorService {
         Libro libro = libroPublicado(libroId);
         lecturaRepository.deleteByLectorAndLibro(lector, libro);
         return libro;
-    }
-
-    // Suscripción simulada (proyecto académico: no hay pasarela de pago)
-    @Transactional
-    public void activarPremium(Usuario lector) {
-        Usuario usuario = usuarioRepository.findById(lector.getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado."));
-        usuario.setNivelCuenta(NivelCuenta.PREMIUM);
     }
 }

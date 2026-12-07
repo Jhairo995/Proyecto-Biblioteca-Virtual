@@ -16,9 +16,105 @@
 </section>
 
 <section id="planes" class="py-5">
-    <div class="container py-5">
+    <div class="container py-4">
         <div th:if="${error}" class="alert alert-warning text-center" th:text="${error}"></div>
-        <div th:replace="~{fragments/layout :: planes}"></div>
+
+        <!-- Estado del plan de quien ya inició sesión -->
+        <div th:if="${usuarioActual != null and usuarioActual.premium}" class="plan-estado plan-estado-premium mb-5">
+            <span class="plan-estado-icono"><i class="bi bi-stars"></i></span>
+            <div class="flex-grow-1">
+                <strong>Tu Premium está activo</strong>
+                <span th:text="|Termina el ${#temporals.format(usuarioActual.premiumHasta, 'dd/MM/yyyy')} · te quedan ${usuarioActual.diasPremium} día(s)|">Termina el ...</span>
+            </div>
+            <a th:href="@{/suscripcion/mi-plan}" class="btn btn-light btn-sm">Mi suscripción</a>
+        </div>
+        <div th:if="${usuarioActual != null and usuarioActual.premiumVencido}" class="plan-estado plan-estado-vencido mb-5">
+            <span class="plan-estado-icono"><i class="bi bi-hourglass-bottom"></i></span>
+            <div class="flex-grow-1">
+                <strong>Tu Premium terminó</strong>
+                <span th:text="|Venció el ${#temporals.format(usuarioActual.premiumHasta, 'dd/MM/yyyy')}. Renuévalo para volver a leer los libros Premium.|">Venció el ...</span>
+            </div>
+        </div>
+
+        <div th:replace="~{fragments/layout :: planes(${precioPremium})}"></div>
+    </div>
+</section>
+
+<!-- Precio según la duración: el pago mensual baja mientras más meses se contraten -->
+<section class="py-5 section-alt">
+    <div class="container">
+        <div class="text-center mb-5">
+            <span class="section-eyebrow">Premium</span>
+            <h2 class="section-title">¿Por cuánto tiempo?</h2>
+            <p class="section-subtitle mx-auto" style="max-width: 36rem">
+                Pagas una sola vez por los meses que elijas. Si ya eres Premium, los meses nuevos se suman al final de tu plan.
+            </p>
+        </div>
+        <div class="row g-4 justify-content-center">
+            <div class="col-6 col-lg-3" th:each="o : ${duraciones}">
+                <div class="card duracion-card h-100" th:classappend="${o.meses == 12} ? 'duracion-destacada'">
+                    <div class="card-body p-4 d-flex flex-column">
+                        <span th:if="${o.meses == 12}" class="badge rounded-pill text-bg-success align-self-start mb-2">Mejor precio</span>
+                        <h3 class="h5 fw-bold mb-1" th:text="${o.meses == 1} ? '1 mes' : |${o.meses} meses|">3 meses</h3>
+                        <span th:if="${o.conDescuento()}" class="text-success small fw-semibold" th:text="|${o.descuento}% de descuento|">5% de descuento</span>
+                        <span th:unless="${o.conDescuento()}" class="text-muted small">Precio de lista</span>
+                        <div class="duracion-precio mt-3">
+                            <strong th:text="|S/ ${#numbers.formatDecimal(o.precioMensual, 1, 'COMMA', 2, 'POINT')}|">S/ 33.16</strong>
+                            <small>/mes</small>
+                        </div>
+                        <p class="small text-muted mb-3 flex-grow-1">
+                            Total <span th:text="|S/ ${#numbers.formatDecimal(o.total, 1, 'COMMA', 2, 'POINT')}|">S/ 99.48</span>
+                            <th:block th:if="${o.conDescuento()}"> · ahorras <span th:text="|S/ ${#numbers.formatDecimal(o.ahorro(), 1, 'COMMA', 2, 'POINT')}|">S/ 5.22</span></th:block>
+                        </p>
+                        <a th:if="${usuarioActual == null}" th:href="@{/login}" class="btn btn-outline-primary btn-sm">Inicia sesión</a>
+                        <a th:if="${usuarioActual != null and usuarioActual.tienePlan}"
+                           th:href="@{/suscripcion/pagar(meses=${o.meses})}" class="btn btn-sm"
+                           th:classappend="${o.meses == 12} ? 'btn-primary' : 'btn-outline-primary'">Elegir</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Preguntas frecuentes -->
+<section class="py-5">
+    <div class="container" style="max-width: 760px">
+        <h2 class="section-title h3 text-center mb-4">Preguntas frecuentes</h2>
+        <div class="accordion" id="faqPlanes">
+            <div class="accordion-item">
+                <h3 class="accordion-header">
+                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">¿Se renueva automáticamente?</button>
+                </h3>
+                <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faqPlanes">
+                    <div class="accordion-body">No. Pagas por los meses que eliges y, al terminar, tu cuenta vuelve al plan gratuito. Te avisaremos una semana antes para que puedas extenderlo.</div>
+                </div>
+            </div>
+            <div class="accordion-item">
+                <h3 class="accordion-header">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">¿Puedo extender mi Premium antes de que termine?</button>
+                </h3>
+                <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqPlanes">
+                    <div class="accordion-body">Sí. Los meses nuevos empiezan cuando termina tu plan actual, así que no pierdes ningún día. Puedes acumular hasta 36 meses por adelantado.</div>
+                </div>
+            </div>
+            <div class="accordion-item">
+                <h3 class="accordion-header">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">Soy escritor, ¿necesito Premium para publicar?</button>
+                </h3>
+                <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqPlanes">
+                    <div class="accordion-body">No. Publicar es gratis y tu plan no cambia en nada tus libros. Premium solo sirve para leer y descargar los libros Premium de otros autores.</div>
+                </div>
+            </div>
+            <div class="accordion-item">
+                <h3 class="accordion-header">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq4">¿Se cobra de verdad?</button>
+                </h3>
+                <div id="faq4" class="accordion-collapse collapse" data-bs-parent="#faqPlanes">
+                    <div class="accordion-body">No. CodeLibrary es un proyecto académico: el pago es una simulación, no se hace ningún cargo y solo se guardan la marca y los últimos 4 dígitos de la tarjeta para el comprobante.</div>
+                </div>
+            </div>
+        </div>
     </div>
 </section>
 

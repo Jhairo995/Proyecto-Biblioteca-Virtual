@@ -4,11 +4,13 @@ import com.example.ejemplodemo.Repository.EventoLibroRepository;
 import com.example.ejemplodemo.Repository.LecturaRepository;
 import com.example.ejemplodemo.Repository.LibroRepository;
 import com.example.ejemplodemo.Repository.MetaEscritorRepository;
+import com.example.ejemplodemo.Repository.SuscripcionRepository;
 import com.example.ejemplodemo.Repository.UsuarioRepository;
 import com.example.ejemplodemo.dto.UsuarioForm;
 import com.example.ejemplodemo.model.Libro;
 import com.example.ejemplodemo.model.NivelCuenta;
 import com.example.ejemplodemo.model.Rol;
+import com.example.ejemplodemo.model.Suscripcion;
 import com.example.ejemplodemo.model.TipoAcceso;
 import com.example.ejemplodemo.model.Usuario;
 import com.example.ejemplodemo.security.SesionesUsuario;
@@ -20,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 
@@ -35,6 +38,8 @@ public class UsuarioAdminService {
     private final SesionesUsuario sesionesUsuario;
     private final EventoLibroRepository eventoRepository;
     private final MetaEscritorRepository metaRepository;
+    private final SuscripcionService suscripcionService;
+    private final SuscripcionRepository suscripcionRepository;
 
     public UsuarioAdminService(UsuarioRepository usuarioRepository,
                                LibroRepository libroRepository,
@@ -43,7 +48,9 @@ public class UsuarioAdminService {
                                PasswordEncoder passwordEncoder,
                                SesionesUsuario sesionesUsuario,
                                EventoLibroRepository eventoRepository,
-                               MetaEscritorRepository metaRepository) {
+                               MetaEscritorRepository metaRepository,
+                               SuscripcionService suscripcionService,
+                               SuscripcionRepository suscripcionRepository) {
         this.usuarioRepository = usuarioRepository;
         this.libroRepository = libroRepository;
         this.lecturaRepository = lecturaRepository;
@@ -52,10 +59,14 @@ public class UsuarioAdminService {
         this.sesionesUsuario = sesionesUsuario;
         this.eventoRepository = eventoRepository;
         this.metaRepository = metaRepository;
+        this.suscripcionService = suscripcionService;
+        this.suscripcionRepository = suscripcionRepository;
     }
 
-    public Page<Usuario> buscar(String texto, Long rolId, Boolean activo, Pageable pageable) {
-        return usuarioRepository.buscar(Textos.patronBusqueda(texto), rolId, activo, pageable);
+    // plan: PREMIUM, GRATUITO o null (todos)
+    public Page<Usuario> buscar(String texto, Long rolId, Boolean activo, NivelCuenta plan, Pageable pageable) {
+        return usuarioRepository.buscar(Textos.patronBusqueda(texto), rolId, activo,
+                plan == null ? null : plan.name(), TipoAcceso.ADMINISTRADOR, LocalDateTime.now(), pageable);
     }
 
     public Usuario buscar(Long id) {
@@ -79,21 +90,30 @@ public class UsuarioAdminService {
         return lecturaRepository.countByLector(usuario);
     }
 
+    public List<Suscripcion> suscripcionesDe(Usuario usuario) {
+        return suscripcionService.historial(usuario);
+    }
+
+    // actor: administrador que crea la cuenta (queda como quien regaló el Premium, si hay meses de regalo)
     @Transactional
-    public Usuario crear(UsuarioForm form) {
+    public Usuario crear(UsuarioForm form, Usuario actor) {
         Datos datos = normalizar(form);
         if (form.getContrasena() == null || form.getContrasena().isEmpty()) {
             throw new ReglaNegocioException("contrasena", "La contraseña es obligatoria.");
         }
         validarContrasena(form);
-        validarDni(datos.dni(), null);
         validarCorreo(datos.correo(), null);
         Rol rol = rolService.paraAsignar(form.getRolId());
+        validarRegalo(form, rol);
 
         Usuario usuario = new Usuario();
         aplicar(usuario, datos, rol, form);
         usuario.setContrasena(passwordEncoder.encode(form.getContrasena()));
-        return usuarioRepository.save(usuario);
+        Usuario creado = usuarioRepository.save(usuario);
+        if (form.mesesARegalar() > 0) {
+            suscripcionService.regalar(creado, form.mesesARegalar(), actor);
+        }
+        return creado;
     }
 
     @Transactional
@@ -101,7 +121,6 @@ public class UsuarioAdminService {
         Usuario usuario = buscar(id);
         Datos datos = normalizar(form);
         validarContrasena(form);
-        validarDni(datos.dni(), usuario);
         validarCorreo(datos.correo(), usuario.getId());
         // La sesión se identifica por el correo: cambiar el propio correo cerraría la sesión actual
         if (esMismo(usuario, actor) && !usuario.getCorreo().equalsIgnoreCase(datos.correo())) {
@@ -109,6 +128,10 @@ public class UsuarioAdminService {
         }
         Rol rol = rolService.paraAsignar(form.getRolId());
         protegerAdministradores(usuario, rol.getAcceso(), form.isActivo(), actor);
+        validarRegalo(form, rol);
+        if (form.isCancelarPremium() && form.mesesARegalar() > 0) {
+            throw new ReglaNegocioException("mesesRegalo", "No puedes cancelar el Premium y regalar meses a la vez.");
+        }
 
         // Datos con los que el usuario inició sesión: si cambian, sus sesiones abiertas dejan de ser válidas
         String correoAnterior = usuario.getCorreo();
@@ -123,6 +146,11 @@ public class UsuarioAdminService {
         boolean cambiaCorreo = !correoAnterior.equalsIgnoreCase(usuario.getCorreo());
         if (!esMismo(usuario, actor) && (cambiaAcceso || seDesactiva || cambiaContrasena || cambiaCorreo)) {
             sesionesUsuario.cerrar(correoAnterior);
+        }
+        if (form.isCancelarPremium()) {
+            suscripcionService.cancelar(usuario);
+        } else if (form.mesesARegalar() > 0) {
+            suscripcionService.regalar(usuario, form.mesesARegalar(), actor);
         }
         return usuario;
     }
@@ -157,6 +185,9 @@ public class UsuarioAdminService {
         // Sus visitas y descargas se conservan como anónimas para no alterar las métricas de los libros
         eventoRepository.desvincularUsuario(usuario);
         metaRepository.eliminarDeEscritor(usuario);
+        // Igual sus suscripciones (y los regalos que otorgó, si era administrador): las estadísticas de ingresos no cambian
+        suscripcionRepository.desvincularUsuario(usuario);
+        suscripcionRepository.desvincularOtorgante(usuario);
         usuarioRepository.delete(usuario);
         sesionesUsuario.cerrar(usuario.getCorreo());
         return usuario;
@@ -204,19 +235,11 @@ public class UsuarioAdminService {
         }
     }
 
-    private void validarDni(String dni, Usuario actual) {
-        if (!UsuarioService.PATRON_DNI.matcher(dni).matches()) {
-            throw new ReglaNegocioException("dni", "El DNI debe tener exactamente 8 dígitos.");
-        }
-        boolean esSuDni = actual != null && dni.equals(actual.getDni());
-        if (UsuarioService.DNI_RESERVADO_ADMIN.equals(dni) && !esSuDni) {
-            throw new ReglaNegocioException("dni", "El DNI " + dni + " está reservado por el sistema.");
-        }
-        boolean ocupado = actual == null
-                ? usuarioRepository.existsByDni(dni)
-                : usuarioRepository.existsByDniAndIdNot(dni, actual.getId());
-        if (ocupado) {
-            throw new ReglaNegocioException("dni", "El DNI ya está registrado por otro usuario.");
+    // Los administradores no tienen plan: no se les puede regalar Premium
+    private static void validarRegalo(UsuarioForm form, Rol rol) {
+        if (form.mesesARegalar() > 0 && rol.getAcceso() == TipoAcceso.ADMINISTRADOR) {
+            throw new ReglaNegocioException("mesesRegalo",
+                    "Las cuentas de administrador no tienen plan: ya acceden a todo el catálogo.");
         }
     }
 
@@ -232,7 +255,7 @@ public class UsuarioAdminService {
         }
     }
 
-    private record Datos(String nombre, String dni, String correo) {
+    private record Datos(String nombre, String correo) {
     }
 
     private static Datos normalizar(UsuarioForm form) {
@@ -240,18 +263,14 @@ public class UsuarioAdminService {
         if (!UsuarioService.nombreValido(nombre)) {
             throw new ReglaNegocioException("nombre", UsuarioService.MENSAJE_NOMBRE);
         }
-        return new Datos(
-                nombre,
-                Textos.obligatorio(form.getDni(), "dni", "El DNI es obligatorio."),
-                Textos.obligatorio(form.getCorreo(), "correo", "El correo es obligatorio."));
+        return new Datos(nombre, Textos.obligatorio(form.getCorreo(), "correo", "El correo es obligatorio."));
     }
 
+    // El plan no se edita aquí: Premium solo se obtiene con una suscripción (compra o regalo)
     private static void aplicar(Usuario usuario, Datos datos, Rol rol, UsuarioForm form) {
         usuario.setNombre(datos.nombre());
-        usuario.setDni(datos.dni());
         usuario.setCorreo(datos.correo());
         usuario.setRol(rol);
-        usuario.setNivelCuenta(form.getNivelCuenta() == null ? NivelCuenta.GRATUITO : form.getNivelCuenta());
         usuario.setActivo(form.isActivo());
     }
 }

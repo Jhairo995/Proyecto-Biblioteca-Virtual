@@ -2,6 +2,7 @@ package com.example.ejemplodemo.controller.admin;
 
 import com.example.ejemplodemo.Service.ReglaNegocioException;
 import com.example.ejemplodemo.Service.RolService;
+import com.example.ejemplodemo.Service.SuscripcionService;
 import com.example.ejemplodemo.Service.UsuarioAdminService;
 import com.example.ejemplodemo.dto.UsuarioForm;
 import com.example.ejemplodemo.model.NivelCuenta;
@@ -16,6 +17,9 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.Arrays;
+import java.util.List;
+
 @Controller
 @RequestMapping("/admin/usuarios")
 public class AdminUsuarioController {
@@ -24,6 +28,8 @@ public class AdminUsuarioController {
     private static final String REDIRECCION_LISTA = "redirect:/admin/usuarios";
     private static final String ESTADO_ACTIVOS = "activos";
     private static final String ESTADO_INACTIVOS = "inactivos";
+    // Atajos del campo "meses de regalo"
+    private static final List<Integer> MESES_SUGERIDOS = List.of(1, 3, 6, 12);
 
     private final UsuarioAdminService usuarioAdminService;
     private final RolService rolService;
@@ -37,17 +43,20 @@ public class AdminUsuarioController {
     public String listar(@RequestParam(required = false) String q,
                          @RequestParam(required = false) Long rol,
                          @RequestParam(required = false) String estado,
+                         @RequestParam(required = false) String plan,
                          @RequestParam(defaultValue = "0") int page,
                          Model model) {
         String texto = Formularios.busqueda(q);
         Boolean activo = ESTADO_ACTIVOS.equals(estado) ? Boolean.TRUE
                 : ESTADO_INACTIVOS.equals(estado) ? Boolean.FALSE : null;
+        NivelCuenta nivel = Arrays.stream(NivelCuenta.values()).filter(n -> n.name().equals(plan)).findFirst().orElse(null);
         PageRequest solicitud = PageRequest.of(Formularios.pagina(page), Formularios.TAMANO_PAGINA, Sort.by("nombre"));
 
-        model.addAttribute("pagina", usuarioAdminService.buscar(texto, rol, activo, solicitud));
+        model.addAttribute("pagina", usuarioAdminService.buscar(texto, rol, activo, nivel, solicitud));
         model.addAttribute("q", texto);
         model.addAttribute("rolFiltro", rol);
         model.addAttribute("estadoFiltro", activo == null ? null : estado);
+        model.addAttribute("planFiltro", nivel == null ? null : nivel.name());
         model.addAttribute("roles", rolService.listar());
         return "admin/usuarios/lista";
     }
@@ -58,6 +67,7 @@ public class AdminUsuarioController {
         model.addAttribute("usuario", usuario);
         model.addAttribute("libros", usuarioAdminService.librosDe(usuario));
         model.addAttribute("totalLecturas", usuarioAdminService.lecturasDe(usuario));
+        model.addAttribute("suscripciones", usuarioAdminService.suscripcionesDe(usuario));
         return "admin/usuarios/detalle";
     }
 
@@ -69,13 +79,15 @@ public class AdminUsuarioController {
 
     @PostMapping
     public String crear(@Valid @ModelAttribute("form") UsuarioForm form, BindingResult resultado,
+                        @ModelAttribute(name = "usuarioActual", binding = false) Usuario actor,
                         Model model, RedirectAttributes redirect) {
         if (resultado.hasErrors()) {
             return formulario(model, null);
         }
         try {
-            Usuario usuario = usuarioAdminService.crear(form);
-            redirect.addFlashAttribute("exito", "Se creó la cuenta de «" + usuario.getNombre() + "».");
+            Usuario usuario = usuarioAdminService.crear(form, actor);
+            redirect.addFlashAttribute("exito", "Se creó la cuenta de «" + usuario.getNombre() + "»"
+                    + regalo(form) + ".");
             return "redirect:/admin/usuarios/" + usuario.getId();
         } catch (ReglaNegocioException e) {
             Formularios.registrar(resultado, e);
@@ -103,7 +115,9 @@ public class AdminUsuarioController {
         }
         try {
             usuarioAdminService.actualizar(id, form, actor);
-            redirect.addFlashAttribute("exito", "Se guardaron los cambios de «" + form.getNombre() + "».");
+            String plan = form.isCancelarPremium() ? " Su Premium terminó hoy."
+                    : form.mesesARegalar() > 0 ? " Se le regalaron " + meses(form.mesesARegalar()) + " de Premium." : "";
+            redirect.addFlashAttribute("exito", "Se guardaron los cambios de «" + form.getNombre() + "»." + plan);
             return "redirect:/admin/usuarios/" + id;
         } catch (ReglaNegocioException e) {
             Formularios.registrar(resultado, e);
@@ -146,7 +160,17 @@ public class AdminUsuarioController {
     private String formulario(Model model, Usuario usuario) {
         model.addAttribute("usuario", usuario);
         model.addAttribute("roles", rolService.listar());
-        model.addAttribute("niveles", NivelCuenta.values());
+        model.addAttribute("mesesSugeridos", MESES_SUGERIDOS);
+        model.addAttribute("mesesMaxRegalo", SuscripcionService.MESES_MAX_REGALO);
         return VISTA_FORMULARIO;
+    }
+
+    // " con 3 meses de Premium de regalo" (vacío si no se regaló nada)
+    private static String regalo(UsuarioForm form) {
+        return form.mesesARegalar() > 0 ? " con " + meses(form.mesesARegalar()) + " de Premium de regalo" : "";
+    }
+
+    private static String meses(int cantidad) {
+        return cantidad + (cantidad == 1 ? " mes" : " meses");
     }
 }

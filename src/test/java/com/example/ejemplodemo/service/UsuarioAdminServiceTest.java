@@ -4,12 +4,13 @@ import com.example.ejemplodemo.Repository.EventoLibroRepository;
 import com.example.ejemplodemo.Repository.LecturaRepository;
 import com.example.ejemplodemo.Repository.LibroRepository;
 import com.example.ejemplodemo.Repository.MetaEscritorRepository;
+import com.example.ejemplodemo.Repository.SuscripcionRepository;
 import com.example.ejemplodemo.Repository.UsuarioRepository;
 import com.example.ejemplodemo.Service.ReglaNegocioException;
 import com.example.ejemplodemo.Service.RolService;
+import com.example.ejemplodemo.Service.SuscripcionService;
 import com.example.ejemplodemo.Service.UsuarioAdminService;
 import com.example.ejemplodemo.dto.UsuarioForm;
-import com.example.ejemplodemo.model.NivelCuenta;
 import com.example.ejemplodemo.model.Rol;
 import com.example.ejemplodemo.model.TipoAcceso;
 import com.example.ejemplodemo.model.Usuario;
@@ -26,6 +27,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -50,6 +52,10 @@ class UsuarioAdminServiceTest {
     private EventoLibroRepository eventoRepository;
     @Mock
     private MetaEscritorRepository metaRepository;
+    @Mock
+    private SuscripcionService suscripcionService;
+    @Mock
+    private SuscripcionRepository suscripcionRepository;
     @InjectMocks
     private UsuarioAdminService usuarioAdminService;
 
@@ -66,7 +72,6 @@ class UsuarioAdminServiceTest {
         usuario.setId(id);
         usuario.setNombre("Usuario de Prueba");
         usuario.setCorreo("usuario" + id + "@correo.com");
-        usuario.setDni(String.format("%08d", 10000000 + id));
         usuario.setContrasena("HASH-ANTERIOR");
         usuario.setRol(rol(acceso == TipoAcceso.ADMINISTRADOR ? ID_ROL_ADMIN : ID_ROL_LECTOR, acceso));
         usuario.setActivo(true);
@@ -82,29 +87,92 @@ class UsuarioAdminServiceTest {
     private static UsuarioForm formularioNuevo() {
         UsuarioForm form = new UsuarioForm();
         form.setNombre("Ana Torres");
-        form.setDni("12345678");
         form.setCorreo("ana@correo.com");
         form.setContrasena("secreta123");
         form.setConfirmacion("secreta123");
         form.setRolId(ID_ROL_LECTOR);
-        form.setNivelCuenta(NivelCuenta.PREMIUM);
+        form.setMesesRegalo(3);
         return form;
     }
 
+    private static Usuario actor() {
+        return usuario(1L, TipoAcceso.ADMINISTRADOR);
+    }
+
     @Test
-    @DisplayName("Crea un usuario con contraseña cifrada, rol y plan elegidos")
+    @DisplayName("Crea un usuario con contraseña cifrada y rol, y le regala los meses de Premium indicados")
     void creaUsuario() {
-        when(usuarioRepository.existsByDni("12345678")).thenReturn(false);
         when(usuarioRepository.existsByCorreoIgnoreCase("ana@correo.com")).thenReturn(false);
         when(rolService.paraAsignar(ID_ROL_LECTOR)).thenReturn(rol(ID_ROL_LECTOR, TipoAcceso.LECTOR));
         when(passwordEncoder.encode("secreta123")).thenReturn("HASH");
         when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
+        Usuario admin = actor();
 
-        Usuario creado = usuarioAdminService.crear(formularioNuevo());
+        Usuario creado = usuarioAdminService.crear(formularioNuevo(), admin);
 
         assertEquals("HASH", creado.getContrasena());
-        assertEquals(NivelCuenta.PREMIUM, creado.getNivelCuenta());
         assertEquals(TipoAcceso.LECTOR, creado.getAcceso());
+        verify(suscripcionService).regalar(creado, 3, admin);
+    }
+
+    @Test
+    @DisplayName("Crear sin meses de regalo deja la cuenta en el plan gratuito")
+    void creaUsuarioSinRegalo() {
+        when(rolService.paraAsignar(ID_ROL_LECTOR)).thenReturn(rol(ID_ROL_LECTOR, TipoAcceso.LECTOR));
+        when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> inv.getArgument(0));
+        UsuarioForm form = formularioNuevo();
+        form.setMesesRegalo(0);
+
+        Usuario creado = usuarioAdminService.crear(form, actor());
+
+        assertFalse(creado.isPremium());
+        verifyNoInteractions(suscripcionService);
+    }
+
+    @Test
+    @DisplayName("A un administrador no se le regala Premium: no tiene plan")
+    void noRegalaAAdministrador() {
+        when(rolService.paraAsignar(ID_ROL_ADMIN)).thenReturn(rol(ID_ROL_ADMIN, TipoAcceso.ADMINISTRADOR));
+        UsuarioForm form = formularioNuevo();
+        form.setRolId(ID_ROL_ADMIN);
+
+        ReglaNegocioException ex = assertThrows(ReglaNegocioException.class, () -> usuarioAdminService.crear(form, actor()));
+
+        assertEquals("mesesRegalo", ex.getCampo());
+        verify(usuarioRepository, never()).save(any());
+        verifyNoInteractions(suscripcionService);
+    }
+
+    @Test
+    @DisplayName("Editar con «cancelar Premium» termina el plan del usuario")
+    void editarCancelaPremium() {
+        Usuario lector = usuario(5L, TipoAcceso.LECTOR);
+        when(usuarioRepository.findById(5L)).thenReturn(Optional.of(lector));
+        when(rolService.paraAsignar(ID_ROL_LECTOR)).thenReturn(lector.getRol());
+        UsuarioForm form = formulario(lector, ID_ROL_LECTOR);
+        form.setCancelarPremium(true);
+
+        usuarioAdminService.actualizar(5L, form, actor());
+
+        verify(suscripcionService).cancelar(lector);
+        verify(suscripcionService, never()).regalar(any(), anyInt(), any());
+    }
+
+    @Test
+    @DisplayName("No se puede cancelar el Premium y regalar meses a la vez")
+    void noCancelaYRegalaALaVez() {
+        Usuario lector = usuario(5L, TipoAcceso.LECTOR);
+        when(usuarioRepository.findById(5L)).thenReturn(Optional.of(lector));
+        when(rolService.paraAsignar(ID_ROL_LECTOR)).thenReturn(lector.getRol());
+        UsuarioForm form = formulario(lector, ID_ROL_LECTOR);
+        form.setCancelarPremium(true);
+        form.setMesesRegalo(2);
+
+        ReglaNegocioException ex = assertThrows(ReglaNegocioException.class,
+                () -> usuarioAdminService.actualizar(5L, form, actor()));
+
+        assertEquals("mesesRegalo", ex.getCampo());
+        verifyNoInteractions(suscripcionService);
     }
 
     @Test
@@ -113,7 +181,7 @@ class UsuarioAdminServiceTest {
         UsuarioForm form = formularioNuevo();
         form.setContrasena(null);
 
-        ReglaNegocioException ex = assertThrows(ReglaNegocioException.class, () -> usuarioAdminService.crear(form));
+        ReglaNegocioException ex = assertThrows(ReglaNegocioException.class, () -> usuarioAdminService.crear(form, actor()));
 
         assertEquals("contrasena", ex.getCampo());
         verify(usuarioRepository, never()).save(any());
@@ -125,20 +193,9 @@ class UsuarioAdminServiceTest {
         UsuarioForm form = formularioNuevo();
         form.setConfirmacion("otra-clave");
 
-        ReglaNegocioException ex = assertThrows(ReglaNegocioException.class, () -> usuarioAdminService.crear(form));
+        ReglaNegocioException ex = assertThrows(ReglaNegocioException.class, () -> usuarioAdminService.crear(form, actor()));
 
         assertEquals("confirmacion", ex.getCampo());
-    }
-
-    @Test
-    @DisplayName("El DNI reservado del administrador inicial no se puede usar")
-    void dniReservado() {
-        UsuarioForm form = formularioNuevo();
-        form.setDni("00000000");
-
-        ReglaNegocioException ex = assertThrows(ReglaNegocioException.class, () -> usuarioAdminService.crear(form));
-
-        assertEquals("dni", ex.getCampo());
     }
 
     @Test
@@ -228,7 +285,7 @@ class UsuarioAdminServiceTest {
         UsuarioForm form = formularioNuevo();
         form.setNombre("Ana123");
 
-        ReglaNegocioException ex = assertThrows(ReglaNegocioException.class, () -> usuarioAdminService.crear(form));
+        ReglaNegocioException ex = assertThrows(ReglaNegocioException.class, () -> usuarioAdminService.crear(form, actor()));
 
         assertEquals("nombre", ex.getCampo());
     }
@@ -270,6 +327,8 @@ class UsuarioAdminServiceTest {
         verify(lecturaRepository).deleteByLector(lector);
         verify(eventoRepository).desvincularUsuario(lector);
         verify(metaRepository).eliminarDeEscritor(lector);
+        // Sus comprobantes se conservan sin el usuario (las cifras de ingresos no cambian)
+        verify(suscripcionRepository).desvincularUsuario(lector);
         verify(usuarioRepository).delete(lector);
         verify(sesionesUsuario).cerrar(lector.getCorreo());
     }

@@ -92,6 +92,10 @@ public class EstadisticasService {
     }
 
     private boolean registrar(Libro libro, Usuario usuario, TipoEvento tipo) {
+        // Los escritores también leen: abrir o descargar sus propios libros no suma a sus métricas
+        if (usuario != null && libro.getEscritor() != null && Objects.equals(libro.getEscritor().getId(), usuario.getId())) {
+            return false;
+        }
         LocalDateTime ahora = LocalDateTime.now();
         if (usuario != null && eventoRepository.existsByLibroAndUsuarioAndTipoAndFechaAfter(
                 libro, usuario, tipo, ahora.minus(VENTANA_SIN_REPETIR))) {

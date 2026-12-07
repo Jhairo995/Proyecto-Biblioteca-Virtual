@@ -3,15 +3,17 @@ package com.example.ejemplodemo.model;
 import jakarta.persistence.*;
 import lombok.Data;
 import org.hibernate.annotations.ColumnDefault;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "usuarios")
 @Data
 public class Usuario {
+    // Días antes del fin del Premium en que se avisa al usuario (y al administrador) que está por vencer
+    public static final int DIAS_AVISO_VENCIMIENTO = 7;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -30,13 +32,8 @@ public class Usuario {
     @JoinColumn(name = "rol_id")
     private Rol rol;
 
-    @Enumerated(EnumType.STRING)
-    @JdbcTypeCode(SqlTypes.VARCHAR)
-    @Column(nullable = false, length = 20)
-    private NivelCuenta nivelCuenta = NivelCuenta.GRATUITO;
-
-    @Column(unique = true, nullable = false, length = 8)
-    private String dni;
+    // Fin del Premium vigente (nulo si nunca fue Premium). Lo mantiene SuscripcionService a partir de las suscripciones
+    private LocalDateTime premiumHasta;
 
     // Una cuenta desactivada no puede iniciar sesión (alternativa segura a eliminarla)
     @ColumnDefault("true")
@@ -53,11 +50,43 @@ public class Usuario {
     public String getContrasena() { return contrasena; }
     public void setContrasena(String contrasena) { this.contrasena = contrasena; }
 
-    public String getDni() { return dni;}
-
     // Nivel de acceso efectivo del usuario (LECTOR si por algún motivo no tiene rol)
     public TipoAcceso getAcceso() {
         return rol == null ? TipoAcceso.LECTOR : rol.getAcceso();
+    }
+
+    // Los administradores no tienen plan: gestionan la plataforma y no se cuentan como Premium ni como gratuitos
+    public boolean isTienePlan() {
+        return getAcceso() != TipoAcceso.ADMINISTRADOR;
+    }
+
+    // Premium mientras no haya llegado la fecha de fin de su última suscripción
+    public boolean isPremium() {
+        return isTienePlan() && premiumHasta != null && premiumHasta.isAfter(LocalDateTime.now());
+    }
+
+    // Plan efectivo en este momento (vence solo, sin tareas programadas)
+    public NivelCuenta getNivelCuenta() {
+        return isPremium() ? NivelCuenta.PREMIUM : NivelCuenta.GRATUITO;
+    }
+
+    // Tuvo Premium y ya se le terminó
+    public boolean isPremiumVencido() {
+        return isTienePlan() && premiumHasta != null && !isPremium();
+    }
+
+    // Le queda una semana o menos de Premium: se le avisa para que lo extienda
+    public boolean isPremiumPorVencer() {
+        return isPremium() && getDiasPremium() <= DIAS_AVISO_VENCIMIENTO;
+    }
+
+    // Días de Premium que le quedan (contando el día en curso); 0 si no es Premium
+    public long getDiasPremium() {
+        if (!isPremium()) {
+            return 0;
+        }
+        long horas = Duration.between(LocalDateTime.now(), premiumHasta).toHours();
+        return Math.max(1, (horas + 23) / 24);
     }
 
     // Iniciales para el avatar del panel

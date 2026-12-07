@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{fragments/layout :: head('Suscribirme a Premium')}"></head>
+
+<body class="checkout-page">
+    <nav th:replace="~{fragments/layout :: navbar('suscripcion')}"></nav>
+
+    <div class="container py-5">
+        <a th:href="@{/suscripcion}" class="btn btn-sm btn-light mb-3"><i class="bi bi-arrow-left"></i> Volver a los
+            planes</a>
+
+        <ol class="checkout-pasos" aria-label="Pasos de la suscripción">
+            <li class="hecho"><span>1</span> Plan Premium</li>
+            <li class="actual" aria-current="step"><span>2</span> Duración y pago</li>
+            <li><span>3</span> Confirmación</li>
+        </ol>
+
+        <div class="demo-aviso" role="note">
+            <i class="bi bi-info-circle-fill"></i>
+            <div>
+                <strong>Pago de demostración.</strong> <code>4242 4242 4242 4242</code>
+                con cualquier fecha futura y CVV, o <code>4000 0000 0000 0002</code> para simular un pago rechazado.
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" data-tarjeta-prueba
+                th:attr="data-numero=${tarjetaAprobada}">
+                <i class="bi bi-magic"></i> Usar tarjeta de prueba
+            </button>
+        </div>
+
+        <form th:action="@{/suscripcion/pagar}" th:object="${form}" method="post" id="formPago" class="needs-validation"
+            novalidate>
+            <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger" role="alert">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <span th:each="e : ${#fields.globalErrors()}" th:text="${e}">Error</span>
+            </div>
+            <div th:if="${#fields.hasErrors('numeroTarjeta') and #strings.contains(#fields.errors('numeroTarjeta')[0], 'rechaz')}"
+                class="alert alert-danger pago-rechazado" role="alert">
+                <i class="bi bi-x-octagon-fill"></i>
+                <div><strong>Pago rechazado.</strong> <span th:text="${#fields.errors('numeroTarjeta')[0]}">Tu banco
+                        rechazó el pago.</span></div>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-lg-7">
+                    <!-- Paso 1: cuántos meses -->
+                    <section class="checkout-card">
+                        <h2><span class="paso-num">1</span> ¿Por cuántos meses?</h2>
+                        <p class="text-muted small mb-3">
+                            Precio de lista: <strong
+                                th:text="|S/ ${#numbers.formatDecimal(elegida.precioLista, 1, 'COMMA', 2, 'POINT')}|">S/
+                                34.90</strong> al mes.
+                            Desde 3 meses pagas menos por mes.
+                        </p>
+
+                        <div class="duracion-chips mb-3" role="group" aria-label="Duraciones sugeridas">
+                            <button type="button" class="chip" data-meses="1">1 mes</button>
+                            <button type="button" class="chip" data-meses="3">3 meses <small>−5%</small></button>
+                            <button type="button" class="chip" data-meses="6">6 meses <small>−10%</small></button>
+                            <button type="button" class="chip" data-meses="12">12 meses <small>−20%</small></button>
+                        </div>
+
+                        <label class="form-label fw-semibold" for="meses">Meses de suscripción</label>
+                        <div class="input-group stepper">
+                            <button type="button" class="btn btn-outline-secondary" data-paso="-1"
+                                aria-label="Un mes menos"><i class="bi bi-dash-lg"></i></button>
+                            <select class="form-select text-center fw-semibold" th:field="*{meses}"
+                                th:errorclass="is-invalid">
+                                <option th:each="o : ${opciones}" th:value="${o.meses}"
+                                    th:text="${o.meses == 1} ? '1 mes' : |${o.meses} meses|" th:attr="data-mensual=${o.precioMensual}, data-total=${o.total}, data-descuento=${o.descuento},
+                                             data-ahorro=${o.ahorro()}, data-inicio=${#temporals.format(o.inicio, 'dd/MM/yyyy')},
+                                             data-fin=${#temporals.format(o.fin, 'dd/MM/yyyy')}">1 mes</option>
+                            </select>
+                            <button type="button" class="btn btn-outline-secondary" data-paso="1"
+                                aria-label="Un mes más"><i class="bi bi-plus-lg"></i></button>
+                        </div>
+                        <div class="text-danger small mt-1" th:if="${#fields.hasErrors('meses')}" th:errors="*{meses}">
+                            Error</div>
+                        <p class="form-text mb-0">Pagas una sola vez. No hay renovación automática.</p>
+                    </section>
+
+                    <!-- Paso 2: tarjeta -->
+                    <section class="checkout-card mt-4">
+                        <h2><span class="paso-num">2</span> Datos de pago</h2>
+
+                        <div class="tarjeta-preview mb-4" aria-hidden="true">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <i class="bi bi-cpu tarjeta-chip"></i>
+                                <span class="tarjeta-marca" data-vista="marca">Tarjeta</span>
+                            </div>
+                            <div class="tarjeta-numero" data-vista="numero">•••• •••• •••• ••••</div>
+                            <div class="d-flex justify-content-between">
+                                <div><small>Titular</small><span data-vista="titular">NOMBRE APELLIDO</span></div>
+                                <div class="text-end"><small>Vence</small><span data-vista="vencimiento">MM/AA</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label class="form-label campo-requerido" for="titular">Nombre del titular</label>
+                                <input type="text" class="form-control" th:field="*{titular}" th:errorclass="is-invalid"
+                                    required minlength="3" maxlength="60" autocomplete="cc-name"
+                                    placeholder="Como aparece en la tarjeta">
+                                <div class="invalid-feedback"
+                                    th:text="${#fields.hasErrors('titular')} ? ${#fields.errors('titular')[0]} : 'Escribe el nombre del titular.'">
+                                    Error</div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label campo-requerido" for="numeroTarjeta">Número de tarjeta</label>
+                                <div class="input-icon">
+                                    <i class="bi bi-credit-card-2-front"></i>
+                                    <input type="text" class="form-control font-monospace" th:field="*{numeroTarjeta}"
+                                        th:errorclass="is-invalid" required inputmode="numeric" maxlength="23"
+                                        autocomplete="cc-number" placeholder="0000 0000 0000 0000">
+                                    <div class="invalid-feedback"
+                                        th:text="${#fields.hasErrors('numeroTarjeta')} ? ${#fields.errors('numeroTarjeta')[0]} : 'Ingresa un número de tarjeta válido.'">
+                                        Error</div>
+                                </div>
+                                <div class="marcas-aceptadas" aria-label="Tarjetas aceptadas">
+                                    <span>VISA</span><span>Mastercard</span><span>AMEX</span>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label campo-requerido" for="vencimiento">Vencimiento</label>
+                                <input type="text" class="form-control font-monospace" th:field="*{vencimiento}"
+                                    th:errorclass="is-invalid" required pattern="(0[1-9]|1[0-2])/\d{2}" maxlength="5"
+                                    inputmode="numeric" autocomplete="cc-exp" placeholder="MM/AA">
+                                <div class="invalid-feedback"
+                                    th:text="${#fields.hasErrors('vencimiento')} ? ${#fields.errors('vencimiento')[0]} : 'Usa el formato MM/AA.'">
+                                    Error</div>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label campo-requerido" for="cvv">CVV</label>
+                                <input type="password" class="form-control font-monospace" th:field="*{cvv}"
+                                    th:errorclass="is-invalid" required pattern="\d{3,4}" maxlength="4"
+                                    inputmode="numeric" autocomplete="cc-csc" placeholder="123">
+                                <div class="invalid-feedback"
+                                    th:text="${#fields.hasErrors('cvv')} ? ${#fields.errors('cvv')[0]} : 'El CVV tiene 3 dígitos (4 en American Express).'">
+                                    Error</div>
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" th:field="*{aceptaTerminos}"
+                                        th:errorclass="is-invalid" required>
+                                    <label class="form-check-label small" th:for="${#ids.prev('aceptaTerminos')}">
+                                        Acepto los términos: mi suscripción dura los meses elegidos, no se renueva sola
+                                        y entiendo que este pago es una simulación.
+                                    </label>
+                                    <div class="invalid-feedback"
+                                        th:text="${#fields.hasErrors('aceptaTerminos')} ? ${#fields.errors('aceptaTerminos')[0]} : 'Debes aceptar los términos.'">
+                                        Error</div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Resumen del pedido -->
+                <div class="col-lg-5">
+                    <aside class="checkout-resumen" aria-labelledby="tituloResumen">
+                        <h2 id="tituloResumen">Resumen del pedido</h2>
+                        <div class="resumen-plan">
+                            <span class="resumen-plan-icono"><i class="bi bi-stars"></i></span>
+                            <div>
+                                <strong>CodeLibrary Premium</strong>
+                                <small class="d-block text-muted" data-r="meses-texto"
+                                    th:text="${elegida.meses == 1} ? 'Suscripción por 1 mes' : |Suscripción por ${elegida.meses} meses|">Suscripción
+                                    por 1 mes</small>
+                            </div>
+                        </div>
+
+                        <dl class="resumen-lineas">
+                            <dt>Precio de lista</dt>
+                            <dd
+                                th:text="|S/ ${#numbers.formatDecimal(elegida.precioLista, 1, 'COMMA', 2, 'POINT')} / mes|">
+                                S/ 34.90 / mes</dd>
+                            <dt>Descuento por duración</dt>
+                            <dd data-r="descuento"
+                                th:text="${elegida.conDescuento()} ? |−${elegida.descuento}%| : 'Sin descuento'">Sin
+                                descuento</dd>
+                            <dt>Pago mensual</dt>
+                            <dd><strong data-r="mensual"
+                                    th:text="|S/ ${#numbers.formatDecimal(elegida.precioMensual, 1, 'COMMA', 2, 'POINT')}|">S/
+                                    34.90</strong> / mes</dd>
+                            <dt>Meses</dt>
+                            <dd data-r="meses" th:text="|× ${elegida.meses}|">× 1</dd>
+                            <dt data-r-fila="ahorro" th:classappend="${elegida.conDescuento()} ? '' : 'd-none'">Ahorras
+                            </dt>
+                            <dd data-r-fila="ahorro" class="text-success fw-semibold"
+                                th:classappend="${elegida.conDescuento()} ? '' : 'd-none'" data-r="ahorro"
+                                th:text="|S/ ${#numbers.formatDecimal(elegida.ahorro(), 1, 'COMMA', 2, 'POINT')}|">S/
+                                0.00</dd>
+                        </dl>
+
+                        <div class="resumen-total">
+                            <span>Total a pagar hoy</span>
+                            <strong data-r="total"
+                                th:text="|S/ ${#numbers.formatDecimal(elegida.total, 1, 'COMMA', 2, 'POINT')}|">S/
+                                34.90</strong>
+                        </div>
+
+                        <p class="resumen-periodo">
+                            <i class="bi bi-calendar-check"></i>
+                            Premium del <strong data-r="inicio"
+                                th:text="${#temporals.format(elegida.inicio, 'dd/MM/yyyy')}">06/12/2026</strong>
+                            al <strong data-r="fin"
+                                th:text="${#temporals.format(elegida.fin, 'dd/MM/yyyy')}">06/01/2027</strong>
+                        </p>
+                        <p th:if="${usuarioActual.premium}" class="small text-muted">
+                            <i class="bi bi-plus-circle"></i> Se suma a tu Premium actual, que termina el
+                            <span
+                                th:text="${#temporals.format(usuarioActual.premiumHasta, 'dd/MM/yyyy')}">01/01/2027</span>.
+                        </p>
+
+                        <button type="submit" class="btn btn-primary btn-lg w-100 btn-pagar">
+                            <i class="bi bi-lock-fill"></i> Pagar <span data-r="total"
+                                th:text="|S/ ${#numbers.formatDecimal(elegida.total, 1, 'COMMA', 2, 'POINT')}|">S/
+                                34.90</span>
+                        </button>
+                        <ul class="resumen-garantias">
+                            <li><i class="bi bi-shield-check"></i> Pago simulado: no se cobra nada</li>
+                            <li><i class="bi bi-arrow-repeat"></i> Sin renovación automática</li>
+                            <li><i class="bi bi-lightning-charge"></i> Acceso Premium inmediato</li>
+                        </ul>
+                    </aside>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Pantalla de espera mientras "el banco" responde -->
+    <div class="pago-procesando" id="pagoProcesando" hidden role="status" aria-live="polite">
+        <div class="pago-procesando-caja">
+            <div class="spinner-border text-primary" aria-hidden="true"></div>
+            <strong>Procesando tu pago…</strong>
+            <small class="text-muted">Conectando con el banco emisor (simulado). No cierres esta ventana.</small>
+        </div>
+    </div>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+    <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+    <script th:src="@{/js/suscripcion.js}"></script>
+</body>
+
+</html>

@@ -31,13 +31,7 @@
                                            placeholder="Ej: Ana Torres">
                                     <div th:replace="~{fragments/admin :: feedback('nombre', 'Ingresa un nombre de 2 a 100 caracteres (solo letras, espacios, apóstrofos y guiones).')}"></div>
                                 </div>
-                                <div class="col-sm-5">
-                                    <label class="form-label campo-requerido" for="dni">DNI</label>
-                                    <input type="text" class="form-control font-monospace" th:field="*{dni}" th:errorclass="is-invalid"
-                                           required pattern="\d{8}" maxlength="8" inputmode="numeric" placeholder="8 dígitos">
-                                    <div th:replace="~{fragments/admin :: feedback('dni', 'El DNI debe tener exactamente 8 dígitos.')}"></div>
-                                </div>
-                                <div class="col-sm-7">
+                                <div class="col-12">
                                     <label class="form-label campo-requerido" for="correo">Correo electrónico</label>
                                     <input type="email" class="form-control" th:field="*{correo}" th:errorclass="is-invalid"
                                            required maxlength="120" pattern="[^@\s]+@[^@\s]+\.[^@\s]+" autocomplete="email"
@@ -79,26 +73,12 @@
 
                             <div class="mb-3">
                                 <label class="form-label campo-requerido" for="rolId">Rol</label>
-                                <select class="form-select" th:field="*{rolId}" th:errorclass="is-invalid" required>
+                                <select class="form-select" th:field="*{rolId}" th:errorclass="is-invalid" required data-rol-plan>
                                     <option value="">Selecciona un rol</option>
-                                    <option th:each="r : ${roles}" th:value="${r.id}"
+                                    <option th:each="r : ${roles}" th:value="${r.id}" th:attr="data-acceso=${r.acceso.name()}"
                                             th:text="${r.nombre + ' · acceso ' + r.acceso.etiqueta.toLowerCase()}">Rol</option>
                                 </select>
                                 <div th:replace="~{fragments/admin :: feedback('rolId', 'Selecciona un rol.')}"></div>
-                            </div>
-
-                            <div class="mb-3">
-                                <span class="form-label d-block campo-requerido">Plan de la cuenta</span>
-                                <div class="btn-group w-100" role="group" aria-label="Plan de la cuenta">
-                                    <th:block th:each="n : ${niveles}">
-                                        <input type="radio" class="btn-check" th:field="*{nivelCuenta}" th:value="${n}" required>
-                                        <label class="btn btn-outline-primary" th:for="${#ids.prev('nivelCuenta')}">
-                                            <i class="bi" th:classappend="${n.name() == 'PREMIUM'} ? 'bi-stars' : 'bi-unlock'"></i>
-                                            <span th:text="${n.name() == 'PREMIUM'} ? 'Premium' : 'Gratuito'">Plan</span>
-                                        </label>
-                                    </th:block>
-                                </div>
-                                <div class="text-danger small mt-1" th:if="${#fields.hasErrors('nivelCuenta')}" th:errors="*{nivelCuenta}">Error</div>
                             </div>
 
                             <div class="form-check form-switch">
@@ -115,6 +95,54 @@
                                     <label class="form-check-label" for="activo">Cuenta activa (puede iniciar sesión)</label>
                                     <div class="invalid-feedback" th:if="${#fields.hasErrors('activo')}" th:errors="*{activo}">Error</div>
                                 </th:block>
+                            </div>
+                        </section>
+
+                        <!-- Premium de regalo: el administrador no cobra nada, solo indica cuántos meses -->
+                        <section class="admin-card p-4 mb-4" id="seccionPlan">
+                            <h2 class="form-section-title"><i class="bi bi-stars"></i> Suscripción Premium</h2>
+
+                            <p class="small text-muted mb-0" data-plan-admin hidden>
+                                <i class="bi bi-info-circle"></i> Las cuentas de administrador no tienen plan: acceden a todo el catálogo
+                                y no se cuentan como Premium ni como gratuitas.
+                            </p>
+
+                            <div data-plan-campos>
+                                <div th:if="${usuario != null}" class="plan-actual-admin mb-3">
+                                    <th:block th:if="${usuario.premium}">
+                                        <span class="badge rounded-pill text-bg-warning"><i class="bi bi-stars"></i> Premium</span>
+                                        <span class="small" th:text="|hasta el ${#temporals.format(usuario.premiumHasta, 'dd/MM/yyyy')} (${usuario.diasPremium} días)|">hasta el ...</span>
+                                    </th:block>
+                                    <th:block th:unless="${usuario.premium}">
+                                        <span class="badge rounded-pill text-bg-light border">Plan gratuito</span>
+                                        <span th:if="${usuario.premiumVencido}" class="small text-muted"
+                                              th:text="|Su Premium venció el ${#temporals.format(usuario.premiumHasta, 'dd/MM/yyyy')}|">venció</span>
+                                    </th:block>
+                                </div>
+
+                                <label class="form-label" for="mesesRegalo"
+                                       th:text="${usuario != null and usuario.premium} ? 'Regalar meses adicionales' : 'Meses de Premium de regalo'">Meses de Premium de regalo</label>
+                                <div class="input-group has-validation">
+                                    <input type="number" class="form-control" th:field="*{mesesRegalo}" th:errorclass="is-invalid"
+                                           min="0" th:max="${mesesMaxRegalo}" step="1" inputmode="numeric" required>
+                                    <span class="input-group-text">meses</span>
+                                    <div th:replace="~{fragments/admin :: feedback('mesesRegalo', 'Indica entre 0 y 24 meses.')}"></div>
+                                </div>
+                                <div class="regalo-chips mt-2" role="group" aria-label="Meses sugeridos">
+                                    <button type="button" class="btn btn-sm btn-light" data-regalo="0">Sin regalo</button>
+                                    <button type="button" class="btn btn-sm btn-light" th:each="m : ${mesesSugeridos}" th:attr="data-regalo=${m}"
+                                            th:text="${m == 1} ? '1 mes' : |${m} meses|">1 mes</button>
+                                </div>
+                                <div class="form-text">
+                                    Sin costo para el usuario: queda registrado como regalo en su historial.
+                                    Si ya es Premium, los meses se suman al final de su plan.
+                                </div>
+
+                                <div th:if="${usuario != null and usuario.premium}" class="form-check mt-3">
+                                    <input class="form-check-input" type="checkbox" th:field="*{cancelarPremium}">
+                                    <label class="form-check-label" th:for="${#ids.prev('cancelarPremium')}">Cancelar su Premium hoy</label>
+                                    <div class="form-text">Termina su plan de inmediato, incluidos los meses ya programados.</div>
+                                </div>
                             </div>
                         </section>
 

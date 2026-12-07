@@ -35,9 +35,9 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
                     "error", e.getMessage()));
         } catch (DataIntegrityViolationException e) {
-            // Dos registros simultáneos con el mismo correo o DNI: la BD rechaza el duplicado
+            // Dos registros simultáneos con el mismo correo: la BD rechaza el duplicado
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
-                    "error", "El correo o el DNI ya están registrados en el sistema."));
+                    "error", "El correo ya está registrado en el sistema."));
         }
     }
 }

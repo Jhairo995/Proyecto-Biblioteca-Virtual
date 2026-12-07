@@ -10,21 +10,43 @@
     <span class="blob blob-2"></span>
     <div class="container d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
         <div>
-            <span class="hero-badge mb-3"><i class="bi bi-book"></i> Panel del lector</span>
+            <span class="hero-badge mb-3"><i class="bi bi-book"></i>
+                <span th:text="${usuarioActual.acceso.name() == 'ESCRITOR'} ? 'Biblioteca' : 'Panel del lector'">Panel del lector</span>
+            </span>
             <h1 class="fw-bold h2 mb-1">Hola, <span class="text-gradient" th:text="${usuarioActual.nombre}">lector</span></h1>
-            <p class="mb-0">
-                Plan actual:
-                <strong th:text="${usuarioActual.nivelCuenta.name() == 'PREMIUM' ? 'Premium' : 'Gratuito'}">Gratuito</strong>
+            <p class="mb-0" th:if="${usuarioActual.premium}">
+                Plan actual: <strong><i class="bi bi-stars text-warning"></i> Premium</strong>
+                · hasta el <span th:text="${#temporals.format(usuarioActual.premiumHasta, 'dd/MM/yyyy')}">01/01/2027</span>
+                (<span th:text="${usuarioActual.diasPremium == 1} ? '1 día' : |${usuarioActual.diasPremium} días|">30 días</span>)
             </p>
+            <p class="mb-0" th:unless="${usuarioActual.premium}">Plan actual: <strong>Gratuito</strong></p>
         </div>
-        <a th:if="${usuarioActual.nivelCuenta.name() == 'GRATUITO'}" th:href="@{/suscripcion}" class="btn btn-light btn-lg">
-            <i class="bi bi-stars"></i> Hazte Premium
-        </a>
+        <div class="d-flex flex-wrap gap-2">
+            <a th:unless="${usuarioActual.premium}" th:href="@{/suscripcion}" class="btn btn-light btn-lg">
+                <i class="bi bi-stars"></i> Hazte Premium
+            </a>
+            <a th:if="${usuarioActual.premium}" th:href="@{/suscripcion/mi-plan}" class="btn btn-outline-light">
+                <i class="bi bi-stars"></i> Mi suscripción
+            </a>
+            <a th:if="${usuarioActual.acceso.name() == 'ESCRITOR'}" th:href="@{/escritor}" class="btn btn-outline-light">
+                <i class="bi bi-feather"></i> Mi estudio
+            </a>
+        </div>
     </div>
 </section>
 
 <div class="container py-5">
     <div th:if="${exito}" class="alert alert-success" th:text="${exito}"></div>
+    <div th:if="${usuarioActual.premiumPorVencer}" class="alert alert-warning d-flex flex-wrap align-items-center gap-2">
+        <i class="bi bi-alarm"></i>
+        <span class="flex-grow-1" th:text="|Tu Premium vence en ${usuarioActual.diasPremium} día(s), el ${#temporals.format(usuarioActual.premiumHasta, 'dd/MM/yyyy')}.|">Tu Premium vence pronto.</span>
+        <a th:href="@{/suscripcion/pagar}" class="btn btn-sm btn-warning">Extender ahora</a>
+    </div>
+    <div th:if="${usuarioActual.premiumVencido}" class="alert alert-secondary d-flex flex-wrap align-items-center gap-2">
+        <i class="bi bi-hourglass-bottom"></i>
+        <span class="flex-grow-1" th:text="|Tu Premium terminó el ${#temporals.format(usuarioActual.premiumHasta, 'dd/MM/yyyy')}. Los libros Premium volvieron a bloquearse.|">Tu Premium terminó.</span>
+        <a th:href="@{/suscripcion}" class="btn btn-sm btn-primary">Renovar</a>
+    </div>
 
     <!-- Mi lista de lectura -->
     <div class="mb-5">
@@ -66,7 +88,7 @@
         </p>
         <div class="row g-4">
             <div th:each="libro : ${catalogo}"
-                 th:with="bloqueado=${libro.nivelAcceso.name() == 'PREMIUM' and usuarioActual.nivelCuenta.name() == 'GRATUITO'},
+                 th:with="bloqueado=${libro.nivelAcceso.name() == 'PREMIUM' and !usuarioActual.premium},
                           enLista=${idsEnLista.contains(libro.id)}"
                  class="col-12 col-sm-6 col-lg-3">
                 <div class="card book-card h-100">

@@ -3,8 +3,11 @@ package com.example.ejemplodemo;
 import com.example.ejemplodemo.Repository.CategoriaRepository;
 import com.example.ejemplodemo.Repository.LibroRepository;
 import com.example.ejemplodemo.Repository.RolRepository;
+import com.example.ejemplodemo.Repository.SuscripcionRepository;
 import com.example.ejemplodemo.Repository.UsuarioRepository;
 import com.example.ejemplodemo.model.Libro;
+import com.example.ejemplodemo.model.OrigenSuscripcion;
+import com.example.ejemplodemo.model.Suscripcion;
 import com.example.ejemplodemo.model.Rol;
 import com.example.ejemplodemo.model.TipoAcceso;
 import com.example.ejemplodemo.model.Usuario;
@@ -54,6 +57,8 @@ class AdminCrudTest {
     private CategoriaRepository categoriaRepository;
     @Autowired
     private LibroRepository libroRepository;
+    @Autowired
+    private SuscripcionRepository suscripcionRepository;
 
     private MockHttpSession admin;
 
@@ -66,7 +71,8 @@ class AdminCrudTest {
     @DisplayName("Todas las pantallas del panel cargan con el menú lateral")
     void pantallasCargan() throws Exception {
         String[] rutas = {"/admin", "/admin/usuarios", "/admin/usuarios/nuevo", "/admin/roles", "/admin/roles/nuevo",
-                "/admin/categorias", "/admin/categorias/nuevo", "/admin/libros", "/admin/libros/nuevo"};
+                "/admin/categorias", "/admin/categorias/nuevo", "/admin/libros", "/admin/libros/nuevo",
+                "/admin/suscripciones", "/admin/suscripciones?periodo=todo", "/admin/usuarios?plan=PREMIUM"};
         for (String ruta : rutas) {
             mockMvc.perform(get(ruta).session(admin))
                     .andExpect(status().isOk())
@@ -168,30 +174,39 @@ class AdminCrudTest {
         String idLector = String.valueOf(rolRepository.findFirstByAccesoAndSistemaTrue(TipoAcceso.LECTOR).orElseThrow().getId());
 
         mockMvc.perform(post("/admin/usuarios").session(admin)
-                        .param("nombre", "Pedro Ruiz").param("dni", "123").param("correo", "no-es-correo")
+                        .param("nombre", "Pedro Ruiz").param("correo", "no-es-correo")
                         .param("contrasena", "clave123").param("confirmacion", "clave123").param("rolId", idLector)
-                        .param("nivelCuenta", "GRATUITO").param("activo", "true"))
+                        .param("mesesRegalo", "99").param("activo", "true"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("exactamente 8 dígitos")))
-                .andExpect(content().string(containsString("correo electrónico válido")));
+                .andExpect(content().string(containsString("correo electrónico válido")))
+                .andExpect(content().string(containsString("como máximo 24 meses")));
 
         mockMvc.perform(post("/admin/usuarios").session(admin)
-                        .param("nombre", "Pedro Ruiz").param("dni", "44445555").param("correo", "pedro@correo.com")
+                        .param("nombre", "Pedro Ruiz").param("correo", "pedro@correo.com")
                         .param("contrasena", "clave123").param("confirmacion", "otra").param("rolId", idLector)
-                        .param("nivelCuenta", "GRATUITO").param("activo", "true"))
+                        .param("mesesRegalo", "0").param("activo", "true"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Las contraseñas no coinciden.")));
 
+        // Alta con 3 meses de Premium de regalo: sin cobro, queda registrado en su historial
         mockMvc.perform(post("/admin/usuarios").session(admin)
-                        .param("nombre", "Pedro Ruiz").param("dni", "44445555").param("correo", "pedro@correo.com")
+                        .param("nombre", "Pedro Ruiz").param("correo", "pedro@correo.com")
                         .param("contrasena", "clave123").param("confirmacion", "clave123").param("rolId", idLector)
-                        .param("nivelCuenta", "PREMIUM").param("activo", "true").param("_activo", "on"))
-                .andExpect(status().is3xxRedirection());
+                        .param("mesesRegalo", "3").param("activo", "true").param("_activo", "on"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("exito", containsString("3 meses de Premium")));
         Usuario pedro = usuarioRepository.findByCorreo("pedro@correo.com").orElseThrow();
         assertEquals(TipoAcceso.LECTOR, pedro.getAcceso());
+        assertTrue(pedro.isPremium());
+        Suscripcion regalo = suscripcionRepository.findByUsuarioOrderByFechaRegistroDesc(pedro).getFirst();
+        assertEquals(OrigenSuscripcion.REGALO, regalo.getOrigen());
+        assertEquals(3, regalo.getMeses());
+        assertEquals(0, regalo.getMontoTotal().signum());
 
         mockMvc.perform(get("/admin/usuarios/{id}", pedro.getId()).session(admin))
-                .andExpect(content().string(containsString("44445555")));
+                .andExpect(content().string(containsString("Suscripciones Premium")))
+                .andExpect(content().string(containsString(regalo.getCodigoOperacion())))
+                .andExpect(content().string(not(containsString("DNI"))));
         MockHttpSession sesionPedro = login("pedro@correo.com", "clave123", "/lector");
 
         mockMvc.perform(post("/admin/usuarios/{id}/estado", pedro.getId()).session(admin))
@@ -202,15 +217,20 @@ class AdminCrudTest {
                 .andExpect(redirectedUrl("/login?error"));
 
         mockMvc.perform(post("/admin/usuarios/{id}", pedro.getId()).session(admin)
-                        .param("nombre", "Pedro Ruiz Díaz").param("dni", "44445555").param("correo", "pedro@correo.com")
-                        .param("rolId", idLector).param("nivelCuenta", "GRATUITO").param("activo", "true").param("_activo", "on"))
+                        .param("nombre", "Pedro Ruiz Díaz").param("correo", "pedro@correo.com")
+                        .param("rolId", idLector).param("mesesRegalo", "0").param("cancelarPremium", "true")
+                        .param("activo", "true").param("_activo", "on"))
                 .andExpect(redirectedUrl("/admin/usuarios/" + pedro.getId()));
-        assertEquals("Pedro Ruiz Díaz", usuarioRepository.findById(pedro.getId()).orElseThrow().getNombre());
+        Usuario editado = usuarioRepository.findById(pedro.getId()).orElseThrow();
+        assertEquals("Pedro Ruiz Díaz", editado.getNombre());
+        assertFalse(editado.isPremium());
         login("pedro@correo.com", "clave123", "/lector");
 
         mockMvc.perform(post("/admin/usuarios/{id}/eliminar", pedro.getId()).session(admin))
                 .andExpect(flash().attributeExists("exito"));
         assertTrue(usuarioRepository.findById(pedro.getId()).isEmpty());
+        // El comprobante del regalo se conserva sin el usuario
+        assertTrue(suscripcionRepository.findById(regalo.getId()).isPresent());
     }
 
     @Test
@@ -224,8 +244,8 @@ class AdminCrudTest {
         mockMvc.perform(post("/admin/usuarios/{id}/estado", yo.getId()).session(admin))
                 .andExpect(flash().attribute("error", containsString("tu propia cuenta")));
         mockMvc.perform(post("/admin/usuarios/{id}", yo.getId()).session(admin)
-                        .param("nombre", yo.getNombre()).param("dni", yo.getDni()).param("correo", yo.getCorreo())
-                        .param("rolId", idLector).param("nivelCuenta", "PREMIUM").param("activo", "true"))
+                        .param("nombre", yo.getNombre()).param("correo", yo.getCorreo())
+                        .param("rolId", idLector).param("mesesRegalo", "0").param("activo", "true"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("acceso de administrador a ti mismo")));
 
@@ -277,7 +297,7 @@ class AdminCrudTest {
     @DisplayName("Solo el administrador entra al panel")
     void soloAdministrador() throws Exception {
         mockMvc.perform(post("/api/auth/registro").contentType("application/json")
-                .content("{\"nombre\":\"Lector Panel\",\"dni\":\"66667777\",\"correo\":\"lectorpanel@correo.com\",\"contrasena\":\"secreta123\",\"rol\":\"LECTOR\"}"))
+                .content("{\"nombre\":\"Lector Panel\",\"correo\":\"lectorpanel@correo.com\",\"contrasena\":\"secreta123\",\"rol\":\"LECTOR\"}"))
                 .andExpect(status().isCreated());
         MockHttpSession lector = login("lectorpanel@correo.com", "secreta123", "/lector");
 

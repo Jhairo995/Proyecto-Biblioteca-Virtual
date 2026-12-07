@@ -5,6 +5,7 @@ import com.example.ejemplodemo.Service.EstadisticasService;
 import com.example.ejemplodemo.dto.estadisticas.Periodo;
 import com.example.ejemplodemo.Service.LibroService;
 import com.example.ejemplodemo.Service.RolService;
+import com.example.ejemplodemo.Service.SuscripcionService;
 import com.example.ejemplodemo.Service.UsuarioAdminService;
 import com.example.ejemplodemo.model.EstadoLibro;
 import org.springframework.stereotype.Controller;
@@ -24,17 +25,20 @@ public class AdminPanelController {
     private final CategoriaService categoriaService;
     private final RolService rolService;
     private final EstadisticasService estadisticasService;
+    private final SuscripcionService suscripcionService;
 
     public AdminPanelController(LibroService libroService,
                                 UsuarioAdminService usuarioAdminService,
                                 CategoriaService categoriaService,
                                 RolService rolService,
-                                EstadisticasService estadisticasService) {
+                                EstadisticasService estadisticasService,
+                                SuscripcionService suscripcionService) {
         this.libroService = libroService;
         this.usuarioAdminService = usuarioAdminService;
         this.categoriaService = categoriaService;
         this.rolService = rolService;
         this.estadisticasService = estadisticasService;
+        this.suscripcionService = suscripcionService;
     }
 
     @GetMapping
@@ -54,6 +58,8 @@ public class AdminPanelController {
         model.addAttribute("resumen", estadisticasService.resumen(Periodo.MES, null));
         model.addAttribute("topLibros", estadisticasService.rendimientoPlataforma(Periodo.MES).stream()
                 .limit(TOP_LIBROS).toList());
+        // Premium frente a gratuito (sin administradores) y movimiento de suscripciones de los últimos 30 días
+        model.addAttribute("planes", suscripcionService.resumen(Periodo.MES));
         return "admin/panel";
     }
 }

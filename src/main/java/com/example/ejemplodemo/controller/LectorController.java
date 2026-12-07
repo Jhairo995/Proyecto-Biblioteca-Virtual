@@ -90,12 +90,4 @@ public class LectorController {
         }
         return ArchivoPdf.enLinea(libroService.archivoDe(libro), libro.getId());
     }
-
-    @PostMapping("/premium")
-    public String activarPremium(@ModelAttribute(name = "usuarioActual", binding = false) Usuario lector,
-                                 RedirectAttributes redirect) {
-        lectorService.activarPremium(lector);
-        redirect.addFlashAttribute("exito", "¡Bienvenido a Premium! Ya puedes leer toda la biblioteca.");
-        return "redirect:/lector";
-    }
 }

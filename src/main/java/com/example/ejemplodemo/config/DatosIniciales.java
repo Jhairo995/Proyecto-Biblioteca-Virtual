@@ -2,6 +2,7 @@ package com.example.ejemplodemo.config;
 
 import com.example.ejemplodemo.Repository.CategoriaRepository;
 import com.example.ejemplodemo.Repository.RolRepository;
+import com.example.ejemplodemo.Service.SuscripcionService;
 import com.example.ejemplodemo.model.Categoria;
 import com.example.ejemplodemo.model.ColorPortada;
 import com.example.ejemplodemo.model.Rol;
@@ -46,13 +47,16 @@ public class DatosIniciales implements CommandLineRunner {
     private final RolRepository rolRepository;
     private final CategoriaRepository categoriaRepository;
     private final MigracionEsquemaLegado migracion;
+    private final SuscripcionService suscripcionService;
 
     public DatosIniciales(RolRepository rolRepository,
                           CategoriaRepository categoriaRepository,
-                          MigracionEsquemaLegado migracion) {
+                          MigracionEsquemaLegado migracion,
+                          SuscripcionService suscripcionService) {
         this.rolRepository = rolRepository;
         this.categoriaRepository = categoriaRepository;
         this.migracion = migracion;
+        this.suscripcionService = suscripcionService;
     }
 
     @Override
@@ -60,6 +64,8 @@ public class DatosIniciales implements CommandLineRunner {
         ROLES.forEach(this::asegurarRol);
         migracion.migrarRolesDeUsuarios(rolRepository.findFirstByAccesoAndSistemaTrue(TipoAcceso.LECTOR)
                 .orElseThrow().getId());
+        migracion.eliminarDni();
+        suscripcionService.migrarPremiumAntiguo(migracion.migrarNivelCuenta());
 
         // Las categorías de ejemplo solo se crean cuando la tabla está vacía (primer arranque)
         if (categoriaRepository.count() == 0) {

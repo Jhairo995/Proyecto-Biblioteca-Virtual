@@ -198,7 +198,7 @@
 
             <div class="row g-4">
                 <!-- Libros por categoría -->
-                <div class="col-lg-6">
+                <div class="col-lg-6 col-xl-4">
                     <section class="admin-card h-100">
                         <div class="admin-card-header">
                             <h2><i class="bi bi-bar-chart text-primary"></i> Libros por categoría</h2>
@@ -222,7 +222,7 @@
                 </div>
 
                 <!-- Usuarios por rol -->
-                <div class="col-lg-6">
+                <div class="col-lg-6 col-xl-4">
                     <section class="admin-card h-100">
                         <div class="admin-card-header">
                             <h2><i class="bi bi-person-badge text-primary"></i> Usuarios por rol</h2>
@@ -240,6 +240,36 @@
                                     <div class="meter-fill" th:style="|width: ${porcentaje}%|"></div>
                                 </div>
                             </div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Premium frente a gratuito: los administradores no tienen plan y no se cuentan -->
+                <div class="col-xl-4">
+                    <section class="admin-card h-100">
+                        <div class="admin-card-header">
+                            <h2><i class="bi bi-stars text-warning"></i> Planes de los usuarios</h2>
+                            <a th:href="@{/admin/suscripciones}" class="btn btn-sm btn-light">Suscripciones</a>
+                        </div>
+                        <div class="p-4">
+                            <div class="d-flex align-items-end justify-content-between gap-2 mb-2">
+                                <div>
+                                    <span class="plan-cifra" th:text="${planes.premium}">0</span>
+                                    <span class="text-muted small" th:text="|Premium de ${planes.conPlan} cuentas|">Premium de 0 cuentas</span>
+                                </div>
+                                <span class="badge rounded-pill text-bg-warning" th:text="|${planes.porcentajePremium()}% Premium|">0% Premium</span>
+                            </div>
+                            <div th:replace="~{fragments/admin :: barraPlanes(${planes.porcentajePremium()}, ${planes.porcentajeGratuitos()}, ${planes.premium}, ${planes.gratuitos()})}"></div>
+                            <div th:each="pa : ${planes.porAcceso}" class="plan-fila">
+                                <span class="fw-semibold" th:text="${pa.acceso.etiqueta + 'es'}">Lectores</span>
+                                <span class="text-muted" th:text="|${pa.premium} Premium · ${pa.gratuitos()} gratuitos|">0 Premium · 0 gratuitos</span>
+                            </div>
+                            <div class="plan-mes">
+                                <div><strong th:text="${planes.pagadas}">0</strong><span>compras</span></div>
+                                <div><strong th:text="|S/ ${#numbers.formatDecimal(planes.ingresos, 1, 'COMMA', 2, 'POINT')}|">S/ 0.00</strong><span>ingresos</span></div>
+                                <div><strong th:text="${planes.regalos}">0</strong><span>regalos</span></div>
+                            </div>
+                            <p class="small text-muted mb-0 mt-2">Movimiento de los últimos 30 días. Los administradores no se cuentan: no tienen plan.</p>
                         </div>
                     </section>
                 </div>

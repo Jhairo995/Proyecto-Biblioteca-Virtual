@@ -14,6 +14,10 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -24,6 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // Prueba de integración: recorre el flujo completo de la aplicación con H2 y la seguridad real
@@ -67,27 +72,21 @@ class FlujoCompletoTest {
     @Test
     @DisplayName("El registro rechaza datos incompletos o duplicados con 400")
     void registroInvalido() throws Exception {
-        registrar("Dup", "11112222", "dup@correo.com", "LECTOR");
+        registrar("Dup", "dup@correo.com", "LECTOR");
 
         mockMvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nombre\":\"Sin DNI\",\"correo\":\"sindni@correo.com\",\"contrasena\":\"secreta123\"}"))
+                        .content("{\"nombre\":\"Sin Clave\",\"correo\":\"sinclave@correo.com\"}"))
                 .andExpect(status().isBadRequest());
         mockMvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON)
-                        .content(json("Otro", "11112222", "otro@correo.com", "LECTOR")))
-                .andExpect(status().isBadRequest());
-        mockMvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON)
-                        .content(json("Otro", "33334444", "dup@correo.com", "LECTOR")))
-                .andExpect(status().isBadRequest());
-        mockMvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON)
-                        .content(json("Reservado", "00000000", "reservado@correo.com", "LECTOR")))
+                        .content(json("Otro", "dup@correo.com", "LECTOR")))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
     @DisplayName("Escritor publica, administrador aprueba y lector agrega y lee el libro")
     void flujoPublicarAprobarLeer() throws Exception {
-        registrar("Escritor Uno", "20000001", "escritor@correo.com", "ESCRITOR");
-        registrar("Lector Uno", "20000002", "lector@correo.com", "LECTOR");
+        registrar("Escritor Uno", "escritor@correo.com", "ESCRITOR");
+        registrar("Lector Uno", "lector@correo.com", "LECTOR");
 
         // Escritor: publica un PDF
         MockHttpSession escritor = login("escritor@correo.com", "secreta123", "/escritor");
@@ -165,8 +164,35 @@ class FlujoCompletoTest {
         // Descarga: bloqueada en el plan gratuito, disponible como adjunto al pasar a Premium
         mockMvc.perform(get("/lector/libros/{id}/descargar", libro.getId()).session(lector))
                 .andExpect(redirectedUrl("/suscripcion"));
-        mockMvc.perform(post("/lector/premium").session(lector))
-                .andExpect(redirectedUrl("/lector"));
+
+        // Checkout simulado: 3 meses con 5% de descuento = S/ 33.16 al mes, S/ 99.48 en total
+        mockMvc.perform(get("/suscripcion/pagar").param("meses", "3").session(lector))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("99.48")));
+        // Tarjeta rechazada: no se cobra ni se activa nada
+        mockMvc.perform(pagar(lector, "4000 0000 0000 0002"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("rechazó el pago")));
+        mockMvc.perform(get("/lector/libros/{id}/descargar", libro.getId()).session(lector))
+                .andExpect(redirectedUrl("/suscripcion"));
+        // Tarjeta aprobada: comprobante con el monto y solo los últimos 4 dígitos
+        String comprobante = mockMvc.perform(pagar(lector, "4242 4242 4242 4242"))
+                .andExpect(redirectedUrlPattern("/suscripcion/comprobante/*"))
+                .andReturn().getResponse().getRedirectedUrl();
+        mockMvc.perform(get(comprobante).session(lector))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("99.48")))
+                .andExpect(content().string(containsString("4242")))
+                .andExpect(content().string(not(containsString("4242424242424242"))));
+        mockMvc.perform(get("/suscripcion/mi-plan").session(lector))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Premium activo")));
+        // Nadie más puede ver ese comprobante
+        mockMvc.perform(get(comprobante).session(escritor)).andExpect(status().isNotFound());
+        mockMvc.perform(get("/admin/suscripciones").session(admin))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("99.48")));
+
         mockMvc.perform(get("/lector/libros/{id}/descargar", libro.getId()).session(lector))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_PDF))
@@ -188,7 +214,10 @@ class FlujoCompletoTest {
         // Cada rol solo entra a su panel
         mockMvc.perform(get("/admin").session(lector)).andExpect(status().isForbidden());
         mockMvc.perform(get("/escritor").session(lector)).andExpect(status().isForbidden());
-        mockMvc.perform(get("/lector").session(escritor)).andExpect(status().isForbidden());
+        // El escritor también lee: entra a la biblioteca con su propio plan (gratuito o Premium)
+        mockMvc.perform(get("/lector").session(escritor)).andExpect(status().isOk());
+        mockMvc.perform(get("/suscripcion/mi-plan").session(escritor)).andExpect(status().isOk());
+        mockMvc.perform(get("/suscripcion/pagar").session(admin)).andExpect(status().isForbidden());
 
         mockMvc.perform(post("/logout").session(lector)).andExpect(redirectedUrl("/login?logout"));
     }
@@ -205,15 +234,27 @@ class FlujoCompletoTest {
         return String.valueOf(categoriaRepository.findByNombreIgnoreCase(nombre).orElseThrow().getId());
     }
 
-    private void registrar(String nombre, String dni, String correo, String rol) throws Exception {
+    private void registrar(String nombre, String correo, String rol) throws Exception {
         mockMvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON)
-                        .content(json(nombre, dni, correo, rol)))
+                        .content(json(nombre, correo, rol)))
                 .andExpect(status().isCreated());
     }
 
-    private static String json(String nombre, String dni, String correo, String rol) {
-        return "{\"nombre\":\"" + nombre + "\",\"dni\":\"" + dni + "\",\"correo\":\"" + correo
+    private static String json(String nombre, String correo, String rol) {
+        return "{\"nombre\":\"" + nombre + "\",\"correo\":\"" + correo
                 + "\",\"contrasena\":\"secreta123\",\"rol\":\"" + rol + "\"}";
+    }
+
+    // Pago de 3 meses con una tarjeta de prueba que vence dentro de 2 años
+    private static MockHttpServletRequestBuilder pagar(MockHttpSession sesion, String tarjeta) {
+        String vencimiento = YearMonth.now().plusYears(2).format(DateTimeFormatter.ofPattern("MM/yy"));
+        return post("/suscripcion/pagar").session(sesion)
+                .param("meses", "3")
+                .param("titular", "Lector Uno")
+                .param("numeroTarjeta", tarjeta)
+                .param("vencimiento", vencimiento)
+                .param("cvv", "123")
+                .param("aceptaTerminos", "true");
     }
 
     private MockHttpSession login(String correo, String contrasena, String panelEsperado) throws Exception {

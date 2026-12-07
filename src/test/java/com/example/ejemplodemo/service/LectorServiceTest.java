@@ -2,7 +2,6 @@ package com.example.ejemplodemo.service;
 
 import com.example.ejemplodemo.Repository.LecturaRepository;
 import com.example.ejemplodemo.Repository.LibroRepository;
-import com.example.ejemplodemo.Repository.UsuarioRepository;
 import com.example.ejemplodemo.Service.LectorService;
 import com.example.ejemplodemo.model.*;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,6 +13,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -27,8 +27,6 @@ class LectorServiceTest {
     private LibroRepository libroRepository;
     @Mock
     private LecturaRepository lecturaRepository;
-    @Mock
-    private UsuarioRepository usuarioRepository;
     @InjectMocks
     private LectorService lectorService;
 
@@ -40,7 +38,6 @@ class LectorServiceTest {
     void preparar() {
         lector = new Usuario();
         lector.setId(1L);
-        lector.setNivelCuenta(NivelCuenta.GRATUITO);
 
         libroGratis = nuevoLibro(10L, NivelCuenta.GRATUITO, EstadoLibro.APROBADO);
         libroPremium = nuevoLibro(11L, NivelCuenta.PREMIUM, EstadoLibro.APROBADO);
@@ -66,11 +63,45 @@ class LectorServiceTest {
     }
 
     @Test
-    @DisplayName("Cuenta Premium: lee todo")
+    @DisplayName("Cuenta Premium vigente: lee y descarga todo")
     void premiumLeeTodo() {
-        lector.setNivelCuenta(NivelCuenta.PREMIUM);
+        lector.setPremiumHasta(LocalDateTime.now().plusDays(10));
         assertTrue(lectorService.puedeLeer(lector, libroGratis));
         assertTrue(lectorService.puedeLeer(lector, libroPremium));
+        assertTrue(lectorService.puedeDescargar(lector));
+    }
+
+    @Test
+    @DisplayName("Premium vencido: vuelve a ser gratuito sin tareas programadas")
+    void premiumVencidoVuelveAGratuito() {
+        lector.setPremiumHasta(LocalDateTime.now().minusMinutes(1));
+        assertFalse(lectorService.puedeLeer(lector, libroPremium));
+        assertFalse(lectorService.puedeDescargar(lector));
+        assertEquals(NivelCuenta.GRATUITO, lector.getNivelCuenta());
+        assertTrue(lector.isPremiumVencido());
+    }
+
+    @Test
+    @DisplayName("Un escritor también puede tener Premium para leer libros exclusivos")
+    void escritorPremiumLee() {
+        Rol escritor = new Rol();
+        escritor.setAcceso(TipoAcceso.ESCRITOR);
+        lector.setRol(escritor);
+        lector.setPremiumHasta(LocalDateTime.now().plusDays(3));
+        assertTrue(lectorService.puedeLeer(lector, libroPremium));
+        assertTrue(lector.isPremiumPorVencer());
+    }
+
+    @Test
+    @DisplayName("Un administrador nunca cuenta como Premium ni como gratuito")
+    void administradorSinPlan() {
+        Rol admin = new Rol();
+        admin.setAcceso(TipoAcceso.ADMINISTRADOR);
+        lector.setRol(admin);
+        lector.setPremiumHasta(LocalDateTime.now().plusDays(30));
+        assertFalse(lector.isTienePlan());
+        assertFalse(lector.isPremium());
+        assertFalse(lector.isPremiumVencido());
     }
 
     @Test
@@ -102,18 +133,5 @@ class LectorServiceTest {
         lectorService.agregarALista(lector, 10L);
 
         verify(lecturaRepository, never()).save(any());
-    }
-
-    @Test
-    @DisplayName("Activar Premium cambia el nivel de la cuenta")
-    void activaPremium() {
-        Usuario enBd = new Usuario();
-        enBd.setId(1L);
-        enBd.setNivelCuenta(NivelCuenta.GRATUITO);
-        when(usuarioRepository.findById(1L)).thenReturn(Optional.of(enBd));
-
-        lectorService.activarPremium(lector);
-
-        assertEquals(NivelCuenta.PREMIUM, enBd.getNivelCuenta());
     }
 }

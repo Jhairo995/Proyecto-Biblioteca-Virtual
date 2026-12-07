@@ -131,6 +131,49 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // ==========================================
+    // USUARIOS: PREMIUM DE REGALO
+    // Los administradores no tienen plan: si se elige un rol de administrador se ocultan los meses de regalo
+    // ==========================================
+    const seccionPlan = document.getElementById("seccionPlan");
+    if (seccionPlan) {
+        const campoMeses = document.getElementById("mesesRegalo");
+        const campos = seccionPlan.querySelector("[data-plan-campos]");
+        const avisoAdmin = seccionPlan.querySelector("[data-plan-admin]");
+        const selectorRol = document.querySelector("[data-rol-plan]");
+        const botones = seccionPlan.querySelectorAll("[data-regalo]");
+
+        const marcarBoton = () => botones.forEach((boton) => {
+            const activo = boton.dataset.regalo === String(Number(campoMeses.value || 0));
+            boton.classList.toggle("btn-primary", activo);
+            boton.classList.toggle("btn-light", !activo);
+            boton.setAttribute("aria-pressed", activo);
+        });
+
+        const actualizarRol = () => {
+            const opcion = selectorRol ? selectorRol.selectedOptions[0] : null;
+            const esAdmin = Boolean(opcion) && opcion.dataset.acceso === "ADMINISTRADOR";
+            campos.hidden = esAdmin;
+            avisoAdmin.hidden = !esAdmin;
+            if (esAdmin) {
+                campoMeses.value = "0";
+                marcarBoton();
+            }
+        };
+
+        botones.forEach((boton) => boton.addEventListener("click", () => {
+            campoMeses.value = boton.dataset.regalo;
+            campoMeses.classList.remove("is-invalid");
+            marcarBoton();
+        }));
+        campoMeses.addEventListener("input", marcarBoton);
+        if (selectorRol) {
+            selectorRol.addEventListener("change", actualizarRol);
+        }
+        marcarBoton();
+        actualizarRol();
+    }
+
+    // ==========================================
     // FILTROS: aplicar al cambiar una lista desplegable
     // ==========================================
     document.querySelectorAll("form[data-autoenvio] select").forEach((lista) => {

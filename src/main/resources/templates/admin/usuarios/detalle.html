@@ -29,7 +29,7 @@
                                   th:text="${usuario.rol?.nombre ?: 'Sin rol'}">Lector</span>
                             <span class="estado-badge" th:classappend="${usuario.activo} ? 'estado-activo' : 'estado-inactivo'"
                                   th:text="${usuario.activo} ? 'Activo' : 'Inactivo'">Activo</span>
-                            <span th:if="${usuario.nivelCuenta.name() == 'PREMIUM'}" class="badge rounded-pill text-bg-warning"><i class="bi bi-stars"></i> Premium</span>
+                            <span th:if="${usuario.premium}" class="badge rounded-pill text-bg-warning"><i class="bi bi-stars"></i> Premium</span>
                         </div>
                     </div>
                     <div class="d-flex flex-wrap gap-2">
@@ -56,8 +56,6 @@
                         <div class="admin-card-header"><h2><i class="bi bi-person-vcard text-primary"></i> Información de la cuenta</h2></div>
                         <div class="p-4">
                             <dl class="detail-list">
-                                <dt>DNI</dt>
-                                <dd class="font-monospace" th:text="${usuario.dni}">12345678</dd>
                                 <dt>Correo</dt>
                                 <dd th:text="${usuario.correo}">correo@ejemplo.com</dd>
                                 <dt>Rol</dt>
@@ -66,7 +64,18 @@
                                     <small class="text-muted" th:text="|(acceso de ${usuario.acceso.etiqueta.toLowerCase()} · panel ${usuario.acceso.panel})|">acceso</small>
                                 </dd>
                                 <dt>Plan</dt>
-                                <dd th:text="${usuario.nivelCuenta.name() == 'PREMIUM'} ? 'Premium' : 'Gratuito'">Gratuito</dd>
+                                <dd>
+                                    <span th:unless="${usuario.tienePlan}" class="text-muted">No aplica (los administradores no tienen plan)</span>
+                                    <th:block th:if="${usuario.premium}">
+                                        Premium hasta el <strong th:text="${#temporals.format(usuario.premiumHasta, 'dd/MM/yyyy HH:mm')}">01/01/2027</strong>
+                                        <small class="text-muted" th:text="${usuario.diasPremium == 1} ? '(queda 1 día)' : |(quedan ${usuario.diasPremium} días)|">(30 días)</small>
+                                    </th:block>
+                                    <th:block th:if="${usuario.tienePlan and !usuario.premium}">
+                                        Gratuito
+                                        <small th:if="${usuario.premiumVencido}" class="text-muted"
+                                               th:text="|(su Premium venció el ${#temporals.format(usuario.premiumHasta, 'dd/MM/yyyy')})|">venció</small>
+                                    </th:block>
+                                </dd>
                                 <dt>Estado</dt>
                                 <dd th:text="${usuario.activo} ? 'Activo: puede iniciar sesión' : 'Inactivo: no puede iniciar sesión'">Activo</dd>
                                 <dt>Registrado</dt>
@@ -98,6 +107,50 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Historial de suscripciones (compras simuladas y regalos del administrador) -->
+            <section th:if="${usuario.tienePlan}" class="admin-card mt-4">
+                <div class="admin-card-header">
+                    <h2><i class="bi bi-stars text-warning"></i> Suscripciones Premium</h2>
+                    <a th:href="@{/admin/usuarios/{id}/editar(id=${usuario.id})}" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-gift"></i> Regalar meses
+                    </a>
+                </div>
+                <div th:if="${#lists.isEmpty(suscripciones)}" class="empty-state">
+                    <i class="bi bi-receipt"></i>
+                    Este usuario aún no ha tenido Premium.
+                </div>
+                <div th:unless="${#lists.isEmpty(suscripciones)}" class="table-responsive">
+                    <table class="table admin-table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Operación</th>
+                                <th>Detalle</th>
+                                <th>Periodo</th>
+                                <th class="text-end">Monto</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="s : ${suscripciones}">
+                                <td class="text-nowrap" th:text="${#temporals.format(s.fechaRegistro, 'dd/MM/yyyy HH:mm')}">06/12/2026</td>
+                                <td class="font-monospace small" th:text="${s.codigoOperacion}">CL-20261206-AB12CD</td>
+                                <td>
+                                    <i class="bi" th:classappend="${s.origen.icono}"></i>
+                                    <span th:text="|${s.meses} ${s.meses == 1 ? 'mes' : 'meses'}|">3 meses</span>
+                                    <small class="d-block text-muted"
+                                           th:text="${s.regalo ? 'Regalo' + (s.otorgadaPor != null ? ' de ' + s.otorgadaPor.nombre : '') : s.metodoPago}">Visa •••• 4242</small>
+                                </td>
+                                <td class="small text-nowrap"
+                                    th:text="|${#temporals.format(s.fechaInicio, 'dd/MM/yyyy')} – ${#temporals.format(s.fechaFin, 'dd/MM/yyyy')}|">periodo</td>
+                                <td class="text-end fw-semibold text-nowrap" th:text="|S/ ${#numbers.formatDecimal(s.montoTotal, 1, 'COMMA', 2, 'POINT')}|">S/ 99.48</td>
+                                <td><span class="estado-suscripcion" th:classappend="${'estado-' + s.estado.clase}" th:text="${s.estado.etiqueta}">Activa</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
 
             <!-- Libros del usuario como escritor -->
             <section th:unless="${#lists.isEmpty(libros)}" class="admin-card mt-4">

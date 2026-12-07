@@ -56,11 +56,6 @@
                     <input type="text" class="form-control" id="regNombre" required minlength="2" maxlength="100">
                 </div>
                 <div class="mb-3">
-                    <label class="form-label small fw-semibold" for="regDni">DNI</label>
-                    <input type="text" class="form-control" id="regDni" inputmode="numeric"
-                           pattern="\d{8}" maxlength="8" placeholder="8 dígitos" required>
-                </div>
-                <div class="mb-3">
                     <label class="form-label small fw-semibold" for="regCorreo">Correo electrónico</label>
                     <input type="email" class="form-control" id="regCorreo" required>
                 </div>
@@ -101,7 +96,6 @@
         }
 
         const nombre = document.getElementById('regNombre').value.trim();
-        const dni = document.getElementById('regDni').value.trim();
         const correo = document.getElementById('regCorreo').value.trim();
         const contrasena = document.getElementById('regPass').value;
         const rol = document.querySelector('input[name="regRol"]:checked').value;
@@ -110,7 +104,7 @@
             const res = await fetch('/api/auth/registro', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ nombre, dni, correo, contrasena, rol })
+                body: JSON.stringify({ nombre, correo, contrasena, rol })
             });
             const data = await res.json();
             if (res.ok) {

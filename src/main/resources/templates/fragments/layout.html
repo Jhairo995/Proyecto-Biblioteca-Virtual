@@ -58,11 +58,18 @@
                         <span th:text="${usuarioActual.nombre}">Usuario</span>
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end">
+                        <!-- Los administradores no tienen plan: solo se muestra su rol -->
                         <li>
                             <span class="dropdown-item-text small text-muted"
-                                  th:text="${(usuarioActual.rol?.nombre ?: 'Sin rol') + ' · ' + usuarioActual.nivelCuenta.name()}">Lector · GRATUITO</span>
+                                  th:text="${(usuarioActual.rol?.nombre ?: 'Sin rol') + (usuarioActual.tienePlan ? (usuarioActual.premium ? ' · Premium' : ' · Plan gratuito') : '')}">Lector · Plan gratuito</span>
                         </li>
                         <li><a class="dropdown-item" th:href="@{${usuarioActual.acceso.panel}}"><i class="bi bi-speedometer2"></i> Mi panel</a></li>
+                        <li th:if="${usuarioActual.acceso.name() == 'ESCRITOR'}">
+                            <a class="dropdown-item" th:href="@{/lector}"><i class="bi bi-book"></i> Biblioteca</a>
+                        </li>
+                        <li th:if="${usuarioActual.tienePlan}">
+                            <a class="dropdown-item" th:href="@{/suscripcion/mi-plan}"><i class="bi bi-stars"></i> Mi suscripción</a>
+                        </li>
                         <li><hr class="dropdown-divider"></li>
                         <li>
                             <form th:action="@{/logout}" method="post">
@@ -113,8 +120,8 @@
             <small class="text-muted flex-grow-1" th:if="${libro.escritor != null}">
                 <i class="bi bi-pen"></i> <span th:text="${libro.escritor.nombre}">Escritor</span>
             </small>
-            <!-- Solo los lectores (o visitantes, que irán al login) pueden abrir el visor -->
-            <a th:if="${usuarioActual == null or usuarioActual.acceso.name() == 'LECTOR'}"
+            <!-- Lectores y escritores pueden abrir el visor (los visitantes irán al login); los administradores no tienen plan -->
+            <a th:if="${usuarioActual == null or usuarioActual.tienePlan}"
                th:href="@{/lector/libros/{id}/leer(id=${libro.id})}" class="btn btn-sm btn-primary mt-3">
                 <i class="bi bi-book"></i> Leer
             </a>
@@ -137,8 +144,8 @@
     </div>
 </div>
 
-<!-- Planes de suscripción: coinciden con NivelCuenta (GRATUITO / PREMIUM) -->
-<div th:fragment="planes" class="row justify-content-center align-items-center g-4">
+<!-- Planes de suscripción: coinciden con NivelCuenta (GRATUITO / PREMIUM). precio: precio mensual de lista de Premium -->
+<div th:fragment="planes(precio)" class="row justify-content-center align-items-center g-4">
     <div class="col-12 col-md-6 col-lg-4">
         <div class="card pricing-card h-100 reveal">
             <div class="card-body p-4">
@@ -153,7 +160,9 @@
                     <li class="mb-3 text-muted"><i class="bi bi-x-circle"></i> Libros Premium</li>
                     <li class="mb-3 text-muted"><i class="bi bi-x-circle"></i> Descargas offline</li>
                 </ul>
-                <a th:href="@{/login}" class="btn btn-outline-primary w-100">Crear cuenta gratis</a>
+                <a th:if="${usuarioActual == null}" th:href="@{/login}" class="btn btn-outline-primary w-100">Crear cuenta gratis</a>
+                <span th:if="${usuarioActual != null and usuarioActual.tienePlan and !usuarioActual.premium}"
+                      class="btn btn-outline-primary w-100 disabled"><i class="bi bi-check2"></i> Tu plan actual</span>
             </div>
         </div>
     </div>
@@ -163,7 +172,9 @@
                 <span class="badge rounded-pill text-bg-primary mb-3"><i class="bi bi-stars"></i> MÁS POPULAR</span>
                 <h4>Premium</h4>
                 <p class="text-muted">Para estudiantes y desarrolladores.</p>
-                <div class="price">S/ 34.90 <small class="fs-6 fw-normal">/mes</small></div>
+                <div class="price"><span th:text="|S/ ${#numbers.formatDecimal(precio, 1, 'COMMA', 2, 'POINT')}|">S/ 34.90</span>
+                    <small class="fs-6 fw-normal">/mes</small></div>
+                <p class="small text-muted mb-0">Hasta 20% de descuento pagando varios meses. Sin renovación automática.</p>
                 <hr>
                 <ul class="list-unstyled">
                     <li class="mb-3"><i class="bi bi-check-circle-fill text-success"></i> Biblioteca completa e ilimitada</li>
@@ -172,13 +183,19 @@
                     <li class="mb-3"><i class="bi bi-check-circle-fill text-success"></i> Descargas offline</li>
                     <li class="mb-3"><i class="bi bi-check-circle-fill text-success"></i> Cursos y tutoriales</li>
                 </ul>
-                <!-- Lector gratuito en sesión: activa Premium (pago simulado) -->
-                <form th:if="${usuarioActual != null and usuarioActual.acceso.name() == 'LECTOR' and usuarioActual.nivelCuenta.name() == 'GRATUITO'}"
-                      th:action="@{/lector/premium}" method="post">
-                    <button type="submit" class="btn btn-primary w-100">Suscribirme ahora</button>
-                </form>
-                <span th:if="${usuarioActual != null and usuarioActual.nivelCuenta.name() == 'PREMIUM'}"
-                      class="btn btn-primary w-100 disabled"><i class="bi bi-check2-circle"></i> Ya eres Premium</span>
+                <!-- Lectores y escritores van al checkout (pago simulado); quien ya es Premium puede extender su plan -->
+                <th:block th:if="${usuarioActual != null and usuarioActual.tienePlan}">
+                    <a th:unless="${usuarioActual.premium}" th:href="@{/suscripcion/pagar}" class="btn btn-primary w-100">Suscribirme ahora</a>
+                    <a th:if="${usuarioActual.premium}" th:href="@{/suscripcion/pagar}" class="btn btn-primary w-100">
+                        <i class="bi bi-plus-circle"></i> Extender mi Premium
+                    </a>
+                    <p th:if="${usuarioActual.premium}" class="small text-muted text-center mt-2 mb-0">
+                        Eres Premium hasta el <strong th:text="${#temporals.format(usuarioActual.premiumHasta, 'dd/MM/yyyy')}">01/01/2027</strong>
+                    </p>
+                </th:block>
+                <span th:if="${usuarioActual != null and !usuarioActual.tienePlan}" class="btn btn-outline-secondary w-100 disabled">
+                    Las cuentas de administrador no necesitan plan
+                </span>
                 <a th:if="${usuarioActual == null}" th:href="@{/login}" class="btn btn-primary w-100">Suscribirme ahora</a>
             </div>
         </div>

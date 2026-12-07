@@ -889,3 +889,149 @@
         gap: 0.5rem;
     }
 }
+
+/* ---------- PLANES Y SUSCRIPCIONES (panel de administración) ---------- */
+.plan-cifra {
+    font-family: "Poppins", sans-serif;
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1;
+    margin-right: 0.35rem;
+}
+
+/* Barra apilada Premium / gratuito: el texto de la leyenda repite las cifras, no depende solo del color */
+.plan-barra {
+    display: flex;
+    height: 0.75rem;
+    border-radius: 999px;
+    overflow: hidden;
+    background-color: #eef1f6;
+}
+
+.plan-barra-premium {
+    background: linear-gradient(135deg, #ffc107, #fd7e14);
+}
+
+.plan-barra-gratuito {
+    background-color: #c4cedd;
+}
+
+.plan-barra span + span {
+    border-left: 2px solid #fff;
+}
+
+.plan-leyenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1rem;
+    margin-top: 0.45rem;
+    color: var(--cl-text-muted);
+    font-size: 0.8rem;
+}
+
+.punto {
+    display: inline-block;
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    margin-right: 0.2rem;
+    vertical-align: baseline;
+}
+
+.punto-premium { background: linear-gradient(135deg, #ffc107, #fd7e14); }
+.punto-gratuito { background-color: #c4cedd; }
+
+.plan-fila {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.45rem 0;
+    border-top: 1px solid #edf0f5;
+    font-size: 0.85rem;
+}
+
+.plan-leyenda + .plan-fila {
+    margin-top: 0.85rem;
+}
+
+.plan-mes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin-top: 0.85rem;
+}
+
+.plan-mes > div {
+    padding: 0.6rem 0.5rem;
+    border-radius: 0.75rem;
+    background-color: var(--cl-surface);
+    text-align: center;
+}
+
+.plan-mes strong {
+    display: block;
+    font-size: 0.95rem;
+    white-space: nowrap;
+}
+
+.plan-mes span {
+    color: var(--cl-text-muted);
+    font-size: 0.75rem;
+}
+
+.kpi-icon.kpi-premium {
+    background: linear-gradient(135deg, #ffc107, #fd7e14);
+}
+
+/* Lista de Premium que vencen pronto */
+.lista-vencen {
+    list-style: none;
+    margin: 0;
+    padding: 0.5rem 1rem 1rem;
+}
+
+.lista-vencen li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 0;
+}
+
+.lista-vencen li + li {
+    border-top: 1px solid #edf0f5;
+}
+
+.lista-vencen a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.lista-vencen a:hover {
+    color: var(--cl-blue);
+}
+
+/* Formulario de usuario: plan actual y meses de regalo */
+.plan-actual-admin {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.65rem 0.8rem;
+    border-radius: 0.75rem;
+    background-color: var(--cl-surface);
+}
+
+.regalo-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.regalo-chips .btn {
+    border-radius: 999px;
+}
+
+/* Insignia Premium en el menú del escritor */
+.admin-nav-badge.badge-premium {
+    min-width: 0;
+}
